@@ -40,7 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
-        <PaymentBanner />
+        <PaymentBanner modal={admin.role !== "super_admin"} />
         {children}
       </main>
     </div>
