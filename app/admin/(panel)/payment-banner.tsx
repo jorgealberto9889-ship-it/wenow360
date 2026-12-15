@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { listPayments } from "@/lib/billing";
-import { nextCharge } from "@/lib/billing-status";
+import { joinEs, monthName, nextCharge } from "@/lib/billing-status";
 import { mercadopagoEnabled } from "@/lib/mercadopago";
 import { loadSettings } from "@/lib/usage";
 import { startPayment } from "./pagos/actions";
 
-const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const mxn = (n: number) => `$${n.toLocaleString("es-MX", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const date = (d: Date) => d.toLocaleString("es-MX", { day: "numeric", month: "long", timeZone: "UTC" });
 
 // Aviso en todas las pantallas del panel: recordatorio unos días antes del límite y aviso de pago vencido.
@@ -13,7 +13,9 @@ const date = (d: Date) => d.toLocaleString("es-MX", { day: "numeric", month: "lo
 export async function PaymentBanner() {
   const [settings, payments] = await Promise.all([loadSettings(), listPayments()]);
   const c = nextCharge(new Date(), settings.billing, payments);
-  const month = MONTHS[Number(c.periodKey.slice(5)) - 1];
+  const month = monthName(c.periodKey);
+  const overdueMonths = c.unpaid.filter((u) => u.overdue).map((u) => monthName(u.periodKey));
+  const total = settings.plan.priceWithIva * c.unpaid.length;
   const upcoming = c.state === "pendiente" && c.daysToDue <= settings.billing.reminderDays;
   if (!upcoming && c.state !== "vencido") return null;
 
@@ -24,7 +26,7 @@ export async function PaymentBanner() {
       <span>
         <strong>{overdue ? "Pago vencido." : "Recordatorio de pago."}</strong>{" "}
         {overdue
-          ? `Tu plan de ${month} venció el ${date(c.dueDate)}. Tu servicio sigue activo; regulariza tu pago cuando puedas.`
+          ? `${overdueMonths.length > 1 ? `Tienes ${overdueMonths.length} mensualidades vencidas: ${joinEs(overdueMonths)}.` : `Tu plan de ${month} venció el ${date(c.dueDate)}.`}${c.unpaid.length > 1 && total > 0 ? ` Total por pagar: ${mxn(total)}${c.unpaid.length > overdueMonths.length ? ` (${joinEs(c.unpaid.map((u) => monthName(u.periodKey)))})` : ""}.` : ""} Tu servicio sigue activo; regulariza tu pago cuando puedas.`
           : `Tu plan de ${month} vence el ${date(c.dueDate)}${c.daysToDue === 0 ? " (hoy)" : c.daysToDue === 1 ? " (mañana)" : ` (en ${c.daysToDue} días)`}.`}
       </span>
       <span className="flex items-center gap-2">

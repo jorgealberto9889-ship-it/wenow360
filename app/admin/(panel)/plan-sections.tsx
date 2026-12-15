@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { operations } from "@/lib/admin/queries";
 import { listPayments } from "@/lib/billing";
-import { nextCharge, type ChargeState } from "@/lib/billing-status";
+import { joinEs, nextCharge, type ChargeState } from "@/lib/billing-status";
 import { mercadopagoEnabled } from "@/lib/mercadopago";
 import { monthReport } from "@/lib/usage";
 import { netFee, renewalDate } from "@/lib/usage-costs";
@@ -67,6 +67,7 @@ export async function PaymentCards({ className = "" }: { className?: string }) {
   const net = netFee(p.priceWithIva > 0 ? p : { ...p, priceWithIva: 0 });
   const iva = p.priceWithIva - net;
   const charge = nextCharge(new Date(), settings.billing, history);
+  const owed = charge.unpaid.length;
   const st = STATE[charge.state];
   const link = settings.billing.paymentLink;
   const a = settings.annual;
@@ -85,14 +86,18 @@ export async function PaymentCards({ className = "" }: { className?: string }) {
       </Panel>
 
       <Panel className="p-5">
-        <div className={kicker}>Próximo pago</div>
+        <div className={kicker}>{owed > 1 ? "Por pagar" : "Próximo pago"}</div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-[28px] font-extrabold text-[var(--navy)]">{mxn(p.priceWithIva)}</span>
+          <span className="text-[28px] font-extrabold text-[var(--navy)]">{mxn(p.priceWithIva * Math.max(1, owed))}</span>
           <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${st.chip}`}>{st.label}</span>
         </div>
         <p className="mt-1 text-[12.5px] text-[#4a4547]">
-          {charge.state === "sin_cobro" ? `Tu plan comienza a cobrarse en ${periodLabel(charge.periodKey)}. ` : `Plan de ${periodLabel(charge.periodKey)}. `}
-          Fecha límite: <strong>{longDate(charge.dueDate)}</strong>
+          {charge.state === "sin_cobro"
+            ? `Tu plan comienza a cobrarse en ${periodLabel(charge.periodKey)}. `
+            : owed > 1
+              ? `${owed} mensualidades de ${mxn(p.priceWithIva)}: ${joinEs(charge.unpaid.map((u) => periodLabel(u.periodKey)))}. `
+              : `Plan de ${periodLabel(charge.periodKey)}. `}
+          {owed > 1 ? "La más antigua venció el " : "Fecha límite: "}<strong>{longDate(charge.dueDate)}</strong>
           {charge.state === "vencido" ? ` (venció hace ${Math.abs(charge.daysToDue)} días)` : charge.daysToDue >= 0 ? ` (en ${charge.daysToDue} días)` : ""}.
         </p>
         {mercadopagoEnabled() ? (
@@ -100,7 +105,7 @@ export async function PaymentCards({ className = "" }: { className?: string }) {
             <button type="submit" className="press mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--blue)] px-5 py-2.5 text-[13px] font-bold text-white">
               {charge.state === "al_corriente" || charge.state === "sin_cobro" ? "Pagar por adelantado" : "Pagar ahora"} con Mercado Pago →
             </button>
-            <p className="mt-2 text-[11.5px] text-[var(--muted)]">Tu pago se registra solo en cuanto Mercado Pago lo confirma.</p>
+            <p className="mt-2 text-[11.5px] text-[var(--muted)]">{owed > 1 ? `Pagas los ${owed} meses en un solo cobro. ` : ""}Tu pago se registra solo en cuanto Mercado Pago lo confirma.</p>
           </form>
         ) : link ? (
           <a href={link} target="_blank" rel="noopener noreferrer" className="press mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--blue)] px-5 py-2.5 text-[13px] font-bold text-white">
