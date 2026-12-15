@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 type Row = { label: string; amount: string; note: string };
 
 // Ventana de pago en primer plano. Sale cada vez que se abre una pantalla del panel mientras haya mensualidades
-// vencidas; se puede cerrar (X, «Recordármelo después» o Esc) y vuelve a salir en la siguiente pantalla. Desaparece
+// vencidas; se puede cerrar (X o Esc) y vuelve a salir en la siguiente pantalla. Desaparece
 // sola cuando el pago queda registrado, porque el servidor deja de mandarla.
 export function PaymentModal({ title, rows, total, payAction, payLink, ownerPreview = false }: { title: string; rows: Row[]; total: string; payAction?: () => Promise<void>; payLink?: string; ownerPreview?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -67,7 +67,6 @@ export function PaymentModal({ title, rows, total, payAction, payLink, ownerPrev
           ) : (
             <p className="rounded-xl bg-[var(--bg)] px-3 py-2.5 text-center text-[12px] leading-snug text-[var(--muted)]">Pide tu enlace de pago a Órbita Digital.</p>
           )}
-          <button type="button" onClick={close} className="press rounded-full px-5 py-2.5 text-[13px] font-semibold text-[var(--muted)] hover:text-[var(--navy)]">Recordármelo después</button>
         </div>
         {payAction && <p className="mt-3 text-center text-[11px] text-[var(--muted)]">Tu pago se registra solo en cuanto Mercado Pago lo confirma.</p>}
       </div>
