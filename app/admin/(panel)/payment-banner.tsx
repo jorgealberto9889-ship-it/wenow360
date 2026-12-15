@@ -11,8 +11,9 @@ const date = (d: Date) => d.toLocaleString("es-MX", { day: "numeric", month: "lo
 
 // Aviso en todas las pantallas del panel: recordatorio unos días antes del límite y aviso de pago vencido.
 // El servicio nunca se detiene por falta de pago; solo se muestra el aviso hasta que se registre el pago.
-// Con pago vencido, el equipo del cliente ve además la ventana de pago en primer plano (el dueño, no).
-export async function PaymentBanner({ modal = false }: { modal?: boolean }) {
+// Con pago vencido, todos ven además la ventana de pago en primer plano; el dueño la ve con una nota de que es la vista
+// del cliente.
+export async function PaymentBanner({ owner = false }: { owner?: boolean }) {
   const [settings, payments] = await Promise.all([loadSettings(), listPayments()]);
   const c = nextCharge(new Date(), settings.billing, payments);
   const month = monthName(c.periodKey);
@@ -27,8 +28,9 @@ export async function PaymentBanner({ modal = false }: { modal?: boolean }) {
   const price = settings.plan.priceWithIva;
   return (
     <>
-    {modal && overdue && price > 0 && (
+    {overdue && price > 0 && (
       <PaymentModal
+        ownerPreview={owner}
         title={overdueMonths.length > 1 ? `Tienes ${overdueMonths.length} mensualidades vencidas` : "Tu mensualidad está vencida"}
         rows={c.unpaid.map((u) => ({
           label: `Plan de ${monthName(u.periodKey)} ${u.periodKey.slice(0, 4)}`,

@@ -8,7 +8,7 @@ type Row = { label: string; amount: string; note: string };
 // Ventana de pago en primer plano. Sale cada vez que se abre una pantalla del panel mientras haya mensualidades
 // vencidas; se puede cerrar (X, «Recordármelo después» o Esc) y vuelve a salir en la siguiente pantalla. Desaparece
 // sola cuando el pago queda registrado, porque el servidor deja de mandarla.
-export function PaymentModal({ title, rows, total, payAction, payLink }: { title: string; rows: Row[]; total: string; payAction?: () => Promise<void>; payLink?: string }) {
+export function PaymentModal({ title, rows, total, payAction, payLink, ownerPreview = false }: { title: string; rows: Row[]; total: string; payAction?: () => Promise<void>; payLink?: string; ownerPreview?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
 
@@ -27,6 +27,9 @@ export function PaymentModal({ title, rows, total, payAction, payLink }: { title
       onClick={(e) => e.target === e.currentTarget && close()}
       className="m-auto w-[calc(100%-2rem)] max-w-[440px] rounded-[28px] bg-white p-0 text-[var(--navy)] shadow-[0_30px_80px_rgba(0,0,0,0.35)] backdrop:bg-[rgba(30,24,27,0.55)] backdrop:backdrop-blur-[3px]"
     >
+      {ownerPreview && (
+        <p className="rounded-t-[28px] bg-[var(--navy)] px-6 py-2.5 pr-14 text-[11.5px] font-semibold text-white sm:px-7">Vista del cliente: así la ve el equipo de WeNow en cada pantalla mientras haya meses vencidos.</p>
+      )}
       <div className="relative px-6 pt-7 pb-6 sm:px-7">
         <button type="button" onClick={close} aria-label="Cerrar" className="press absolute top-4 right-4 flex size-9 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--bg)] hover:text-[var(--navy)]">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
