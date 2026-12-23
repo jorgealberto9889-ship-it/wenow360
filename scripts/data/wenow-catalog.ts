@@ -1,3 +1,4 @@
+import { withCommitteeUsage } from "../../lib/committee-usage";
 import type { Ficha, ProductHighlights } from "../../db/schema";
 import fichasJson from "./fichas.json";
 
@@ -661,13 +662,13 @@ const FICHAS = fichasJson as unknown as Record<string, Ficha>;
 export const WENOW_PRODUCTS: CatalogProduct[] = BASE_PRODUCTS.map((p) => {
   const f = FICHAS[p.id];
   if (!f) throw new Error(`Falta la ficha técnica de ${p.id}`);
-  return {
+  return withCommitteeUsage({
     ...p,
     ingredients: `${f.ingredients.map((i) => i.name).join(", ")}.`,
     ingredientSupport: f.about,
     note: `${f.reco.join(" ")} Suplemento alimenticio, no es un medicamento.`,
     highlights: { ...p.highlights, ficha: f },
-  };
+  });
 });
 
 export const CORPORATE_DISTRIBUTOR = {

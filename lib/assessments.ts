@@ -3,6 +3,7 @@ import { scanProvider } from "./scan-provider";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { calculateResult, ENGINE_VERSION, type EngineResult } from "./engine/engine";
+import { withCommitteeUsage } from "./committee-usage";
 import { verifyScanToken } from "./scan-token";
 import { CONSENT_TEXT_VERSION, CORPORATE_SLUG, type Submission } from "./submission";
 
@@ -60,7 +61,7 @@ export async function submitAssessment(input: Submission): Promise<SubmitResult>
         .from(schema.products)
         .where(inArray(schema.products.id, ids))
     : [];
-  const products = ids.map((id) => rows.find((r) => r.id === id)!).filter(Boolean);
+  const products = ids.map((id) => rows.find((r) => r.id === id)!).filter(Boolean).map(withCommitteeUsage);
 
   const assessmentId = await db.transaction(async (tx) => {
     const [existing] = await tx

@@ -2,9 +2,10 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { draftFromAnswers } from "@/app/_wenow/questions";
+import { withCommitteeUsage } from "./committee-usage";
 import type { ResultSnapshot, SubmitResult } from "./assessments";
 
-// Carga un resultado guardado tal como lo vio la persona (enlace del correo y narración).
+// Carga un resultado guardado tal como lo vio la persona (enlace del correo y narración), con el modo de uso vigente.
 export async function loadSavedResult(assessmentId: string) {
   const [row] = await db
     .select({
@@ -32,7 +33,7 @@ export async function loadSavedResult(assessmentId: string) {
     assessmentId,
     distributorSlug: row.distributorSlug,
     completedAt: row.completedAt,
-    products: snapshot.products,
+    products: snapshot.products.map(withCommitteeUsage),
     result: snapshot.result,
   };
   return {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WENOW_PRODUCTS as catalog } from "../scripts/data/wenow-catalog";
+import { COMMITTEE_USAGE } from "./committee-usage";
 import { COMMITTEE, committeeText, TOPICS, topicsIn, topicsText } from "./committee";
 
 const names = Object.fromEntries(catalog.map((p) => [p.id, p.name]));
@@ -33,4 +34,16 @@ test("la diabetes llega con productos, ingredientes y el cuidado de la glucosa",
 test("nada le atribuye a un producto efectos contra el cáncer ni contra urgencias", () => {
   const all = Object.keys(COMMITTEE).map(committeeText).join(" ") + JSON.stringify(TOPICS);
   assert.doesNotMatch(all, /c[aá]ncer|tumor|met[aá]stas|gangren|tromb|co[aá]gul[oa]s?\b|insuficiencia/i);
+});
+
+test("el modo de uso del comité manda en pantalla, voz y Winnie", () => {
+  const by = (id: string) => catalog.find((p) => p.id === id)!;
+  assert.match(by("active-burn").usage, /5 g/);
+  for (const id of ["resnad", "nk-plus", "transfactor"]) assert.match(by(id).usage, /mañana y una por la noche/);
+  assert.deepEqual(Object.keys(COMMITTEE_USAGE).sort(), Object.keys(COMMITTEE).sort());
+  // Nada de la ficha anterior contradice la toma nueva.
+  for (const id of Object.keys(COMMITTEE_USAGE)) {
+    const f = by(id).highlights.ficha!;
+    assert.doesNotMatch(JSON.stringify([f.quick, f.ritual, f.ritual_note]), /1 a 2|tarde o noche|antes de dormir|7–10 días|cucharada/, id);
+  }
 });
