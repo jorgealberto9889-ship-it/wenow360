@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { askedText, askGemini, assistantEnabled, cardsFor, guideFor, history, MAX_MESSAGE_CHARS, MAX_QUESTIONS, questionsAsked, systemPrompt } from "@/lib/assistant";
+import { tidy } from "@/lib/chat-products";
 import { checkedAnswer, directAnswer, sheetOf } from "@/lib/condition-guide";
 import { verifyResultToken } from "@/lib/result-link";
 import { loadSavedResult } from "@/lib/saved-result";
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     const prompt = () => systemPrompt(data.saved, data.name, data.distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
     // La lista por padecimiento y las urgencias salen de los datos: siempre con el mismo orden y al instante.
     const direct = directAnswer(guide);
-    const answer = direct ?? checkedAnswer(await askGemini(await prompt(), turns, "winnie_resultado"), guide);
+    const answer = direct ?? checkedAnswer(tidy(await askGemini(await prompt(), turns, "winnie_resultado")), guide);
     if (!direct) after(() => reportSuccess("winnie"));
     await db.insert(schema.assistantMessages).values({ assessmentId, role: "user", content: parsed.data.message });
     const [saved] = await db

@@ -12,6 +12,15 @@ const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const namesOf = (p: ChatProduct) => [p.name, ...(SHORT[p.id] ? [SHORT[p.id]] : [])];
 const pattern = (p: ChatProduct) => `(?:${namesOf(p).map(escape).join("|")})`;
 
+/** Ordena detalles de forma que el modelo a veces no respeta: el saludo repetido y la etiqueta «Nombre:». */
+export function tidy(answer: string): string {
+  const t = answer
+    .replace(/^\s*¡(?:hola|qu[eé] tal|buen(?:os|as) \p{L}+)[^!\n]{0,40}!\s*/iu, "")
+    .replace(/^[ \t*•-]*(?:nombre|producto):[ \t]*([^\n:]{2,40}?)[ \t]*(?::[ \t]*|\n+)/gimu, "$1: ")
+    .trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : answer;
+}
+
 /** Productos que la respuesta sugiere, en orden de aparición. Los que solo se nombran para descartarlos no llevan tarjeta. */
 export function productsInAnswer(answer: string, asked: string, guide: Guide | null, products: ChatProduct[]): ChatProduct[] {
   if (guide && guide.kind !== "plan") return [];
