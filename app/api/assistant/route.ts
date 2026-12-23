@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { askedText, askGemini, assistantEnabled, cardsFor, guideFor, history, MAX_MESSAGE_CHARS, MAX_QUESTIONS, questionsAsked, systemPrompt } from "@/lib/assistant";
-import { checkedAnswer } from "@/lib/condition-guide";
+import { checkedAnswer, directAnswer, sheetOf } from "@/lib/condition-guide";
 import { verifyResultToken } from "@/lib/result-link";
 import { loadSavedResult } from "@/lib/saved-result";
 import { reportFailure, reportSuccess } from "@/lib/service-health";
@@ -33,16 +33,18 @@ export async function POST(request: Request) {
   try {
     // Si la evaluación no sugirió productos por seguridad, Winnie tampoco los lista.
     const guide = data.saved.result.stopped ? null : await guideFor(turns);
-    const system = await systemPrompt(data.saved, data.name, data.distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
-    const answer = checkedAnswer(await askGemini(system, turns, "winnie_resultado"), guide);
-    after(() => reportSuccess("winnie"));
+    const prompt = () => systemPrompt(data.saved, data.name, data.distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
+    // La lista por padecimiento y las urgencias salen de los datos: siempre con el mismo orden y al instante.
+    const direct = directAnswer(guide);
+    const answer = direct ?? checkedAnswer(await askGemini(await prompt(), turns, "winnie_resultado"), guide);
+    if (!direct) after(() => reportSuccess("winnie"));
     await db.insert(schema.assistantMessages).values({ assessmentId, role: "user", content: parsed.data.message });
     const [saved] = await db
       .insert(schema.assistantMessages)
       .values({ assessmentId, role: "model", content: answer })
       .returning({ id: schema.assistantMessages.id });
     const products = data.saved.result.stopped ? [] : await cardsFor(answer, turns, guide);
-    return Response.json({ answer, id: saved.id, products });
+    return Response.json({ answer, id: saved.id, products, sheet: direct && guide ? sheetOf(guide) : null });
   } catch (e) {
     after(() => reportFailure("winnie", e));
     console.error("assistant_failed", { message: (e as Error).message });

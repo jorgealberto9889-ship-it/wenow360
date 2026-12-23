@@ -6,11 +6,12 @@ import { winnieGreeting, quickAnswers } from "./winnie";
 import { useNarration } from "./narration";
 import type { Distributor } from "./questions";
 import type { ChatProduct } from "@/lib/chat-products";
+import type { Sheet } from "@/lib/condition-guide";
 import { plain, RichAnswer, scrollChat, useChatViewport } from "./chat-ui";
 import { cx, noAutofill } from "./ui";
 import { OPEN_WINNIE_EVENT, WinnieOrb } from "./winnie-orb";
 
-type Message = { role: "user" | "model"; content: string; audio?: string; products?: ChatProduct[] };
+type Message = { role: "user" | "model"; content: string; audio?: string; products?: ChatProduct[]; sheet?: Sheet | null };
 
 // Tarjeta para abrir a Winnie desde el contenido (cerca de la oferta).
 export function WinnieInvite({ advisor }: { advisor: string }) {
@@ -77,6 +78,7 @@ export function Assistant({
   // Winnie solo aparece tras interactuar (Acto 3), nunca en el render del servidor.
   const [micSupported] = useState(() => getRecognition() !== null);
   const viewport = useChatViewport(open);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const recognition = useRef<SpeechRecognitionLike | null>(null);
@@ -156,9 +158,9 @@ export function Assistant({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token, message }),
       });
-      const body = (await res.json().catch(() => ({}))) as { answer?: string; id?: string; products?: ChatProduct[]; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { answer?: string; id?: string; products?: ChatProduct[]; sheet?: Sheet | null; error?: string };
       const url = body.id && voiceEnabled ? speechUrl(`m=${body.id}`) : undefined;
-      setMessages((m) => [...m, { role: "model", content: body.answer ?? body.error ?? "No pude responder en este momento.", audio: url, products: body.products }]);
+      setMessages((m) => [...m, { role: "model", content: body.answer ?? body.error ?? "No pude responder en este momento.", audio: url, products: body.products, sheet: body.sheet }]);
       if (url && autoVoice) play(url);
     } catch {
       setMessages((m) => [...m, { role: "model", content: "No pude conectarme. Revisa tu conexión e intenta de nuevo." }]);
@@ -272,7 +274,7 @@ export function Assistant({
               <div data-mensajes className="mt-3 flex flex-col gap-2.5">
                 {messages.map((m, i) =>
                   m.products?.length ? (
-                    <RichAnswer key={i} content={m.content} products={m.products} onAsk={(q) => void ask(q)} storeHref={storeToken ? (id) => `/tienda/${storeToken}/${id}` : undefined} />
+                    <RichAnswer key={i} content={m.content} products={m.products} sheet={m.sheet} last={i === messages.length - 1} onDraft={(t) => { setDraft(t); inputRef.current?.focus(); }} onAsk={(q) => void ask(q)} storeHref={storeToken ? (id) => `/tienda/${storeToken}/${id}` : undefined} />
                   ) : (
                     <Bubble key={i} role={m.role} content={m.content} audio={m.audio} playing={playing} onPlay={play} />
                   ),
@@ -303,6 +305,7 @@ export function Assistant({
                   </button>
                 )}
                 <textarea
+                  ref={inputRef}
                   value={draft} onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHARS))} rows={1}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(draft); } }}
                   placeholder={listening ? "Te escucho…" : "Escribe tu pregunta…"} aria-label="Tu pregunta"

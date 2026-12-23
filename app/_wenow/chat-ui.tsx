@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState, type CSSProperties } from "react";
 import { answerBlocks, type ChatProduct } from "@/lib/chat-products";
+import type { Sheet } from "@/lib/condition-guide";
 
 // Con el teclado abierto, el iPhone no encoge la página: tapa la parte de abajo y desplaza lo demás. Aquí el chat se ajusta a
 // la zona que de verdad se ve, para que el campo y el botón de enviar queden siempre sobre el teclado.
@@ -42,47 +43,94 @@ export function scrollChat(list: HTMLElement | null, toAnswer: boolean) {
 
 export const plain = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*-]\s+/gm, "• ").replace(/[*#]/g, "");
 
-type CardProps = { product: ChatProduct; text?: string; onAsk?: (q: string) => void; storeHref?: (id: string) => string };
+type Actions = { onAsk?: (q: string) => void; storeHref?: (id: string) => string };
+type Row = { product: ChatProduct; text?: string; ingredients?: string[]; price?: string | null };
 
-function ProductCard({ product: p, text, onAsk, storeHref }: CardProps) {
-  const [usage, setUsage] = useState(false);
+const BUBBLE = "max-w-[92%] self-start rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 text-[14px] leading-[1.5] whitespace-pre-line text-[#4a4547] ring-1 ring-[var(--line)]";
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+// Un renglón por producto. Lo esencial a la vista; el modo de uso y los enlaces, al tocarlo.
+function ProductRow({ product: p, text, ingredients, price, onAsk, storeHref }: Row & Actions) {
+  const [open, setOpen] = useState(false);
   const action = "press rounded-full border-[1.5px] border-[#efc9da] bg-[#fbeef4] px-3 py-1.5 text-[12px] font-bold text-[var(--blue)]";
   return (
-    <div className="rounded-2xl bg-white p-3 ring-1 ring-[var(--line)] motion-safe:animate-[sheet_240ms_cubic-bezier(0.23,1,0.32,1)]">
-      <div className="flex items-start gap-3">
+    <li>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-3 px-3 py-3 text-left">
         {p.imageUrl && (
-          <span className="flex h-[92px] w-[76px] shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(160deg,#fbf4f7,#f6e6ed)]">
-            <Image src={p.imageUrl} alt={p.name} width={120} height={146} className="h-[80px] w-auto max-w-[68px] object-contain" />
+          <span className="flex h-[72px] w-[60px] shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(160deg,#fbf4f7,#f6e6ed)]">
+            <Image src={p.imageUrl} alt="" width={104} height={126} className="h-[62px] w-auto max-w-[52px] object-contain" />
           </span>
         )}
-        <div className="min-w-0 flex-1 self-center">
-          <div className="text-[14.5px] font-extrabold text-[var(--navy)]">{p.name}</div>
-          {text && <p className="mt-1 text-[13px] leading-[1.5] text-[#4a4547]">{text}</p>}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-extrabold text-[var(--navy)]">{p.name}</span>
+          {ingredients && <span className="mt-0.5 block text-[12.5px] leading-[1.4] font-bold text-[var(--blue)]">{ingredients.map(capital).join(" · ")}</span>}
+          {text && <span className="mt-1 block text-[13px] leading-[1.45] text-[#4a4547]">{text}</span>}
+          {price && <span className="mt-1 block text-[12px] font-semibold text-[var(--muted)]">{price}</span>}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden className={`shrink-0 text-[var(--muted)] transition-transform ${open ? "rotate-180" : ""}`}><path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && (
+        <div className="px-3 pb-3">
+          <p className="text-[12.5px] leading-[1.5] text-[var(--muted)]"><strong className="text-[var(--navy)]">Cómo se toma:</strong> {p.usage}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {onAsk && <button type="button" onClick={() => onAsk(`Cuéntame más de ${p.name}`)} className={action}>Saber más</button>}
+            {storeHref && <a href={storeHref(p.id)} target="_blank" rel="noopener noreferrer" aria-label={`Ver ${p.name} en la tienda`} className={action}>Ver en la tienda</a>}
+          </div>
         </div>
-      </div>
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => setUsage((v) => !v)} aria-expanded={usage} className={action}>Cómo se toma</button>
-        {onAsk && <button type="button" onClick={() => onAsk(`Cuéntame más de ${p.name}`)} className={action}>Saber más</button>}
-        {storeHref && <a href={storeHref(p.id)} target="_blank" rel="noopener noreferrer" aria-label={`Ver ${p.name} en la tienda`} className={action}>Tienda</a>}
-      </div>
-      {usage && <p className="mt-2 text-[12.5px] leading-[1.5] text-[var(--muted)]">{p.usage}</p>}
+      )}
+    </li>
+  );
+}
+
+function ProductList({ rows, price, ...actions }: { rows: Row[]; price?: string | null } & Actions) {
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-[var(--line)]">
+      <ul className="divide-y divide-[var(--line)]">{rows.map((r) => <ProductRow key={r.product.id} {...r} {...actions} />)}</ul>
+      {price && <p className="border-t border-[var(--line)] bg-[#fbf4f7] px-3 py-2 text-[12.5px] font-bold text-[var(--navy)]">{rows.some((r) => r.price) ? "Los demás: " : rows.length > 1 ? "Cada uno: " : "Precio: "}{price}</p>}
     </div>
   );
 }
 
-// Respuesta de Winnie con productos: el texto en burbujas y cada producto en su tarjeta con imagen.
-export function RichAnswer({ content, products, ...actions }: { content: string; products: ChatProduct[] } & Pick<CardProps, "onAsk" | "storeHref">) {
-  const { blocks, rest } = answerBlocks(plain(content), products);
+// Respuesta por padecimiento: entrada, lista, cuidados y siguiente paso, siempre en ese orden.
+function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { sheet: Sheet; products: ChatProduct[]; last?: boolean; onDraft?: (t: string) => void } & Actions) {
+  const rows = sheet.items.flatMap((i) => {
+    const product = products.find((p) => p.id === i.id);
+    return product ? [{ product, text: i.how, ingredients: i.ingredients, price: i.price }] : [];
+  });
+  const reply = "press rounded-full border-[1.5px] border-[var(--blue)] bg-white px-3 py-2 text-[12px] font-bold text-[var(--blue)]";
   return (
-    <div className="flex flex-col gap-2">
-      {blocks.map((b, i) =>
-        b.product ? (
-          <ProductCard key={i} product={b.product} text={b.text} {...actions} />
-        ) : (
-          <div key={i} className="max-w-[88%] self-start rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 text-[13.5px] leading-[1.5] whitespace-pre-line text-[#4a4547] ring-1 ring-[var(--line)]">{b.text}</div>
-        ),
-      )}
-      {rest.map((p) => <ProductCard key={p.id} product={p} {...actions} />)}
+    <div className="flex flex-col gap-2.5">
+      <div className={BUBBLE}>{sheet.intro}</div>
+      <ProductList rows={rows} price={sheet.price} onAsk={onAsk} storeHref={storeHref} />
+      <div className="rounded-2xl bg-[#fff8ec] px-3.5 py-3 ring-1 ring-[#f1e0bd]">
+        <div className="text-[13px] font-extrabold text-[var(--navy)]">Ten en cuenta</div>
+        <ul className="mt-1 list-disc space-y-1 pl-4 text-[12.5px] leading-[1.45] text-[#4a4547]">{sheet.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      </div>
+      {last && <div className={BUBBLE}>{sheet.ask}</div>}
+      {last && <div className="flex flex-wrap gap-1.5">
+        {onDraft && <button type="button" onClick={() => onDraft("Tomo ")} className={reply}>Tomo un medicamento</button>}
+        {onAsk && rows.length > 1 && <button type="button" onClick={() => onAsk("¿Con cuál me conviene empezar?")} className={reply}>¿Con cuál empiezo?</button>}
+      </div>}
+    </div>
+  );
+}
+
+// Respuesta de Winnie con productos: el texto en burbujas y los productos juntos en una lista con imagen.
+export function RichAnswer({ content, products, sheet, last, onDraft, ...actions }: { content: string; products: ChatProduct[]; sheet?: Sheet | null; last?: boolean; onDraft?: (t: string) => void } & Actions) {
+  if (sheet) return <SheetAnswer sheet={sheet} products={products} last={last} onDraft={onDraft} {...actions} />;
+  const { blocks, rest } = answerBlocks(plain(content), products);
+  // Los productos seguidos comparten una sola lista.
+  const groups: (string | Row[])[] = [];
+  for (const b of blocks) {
+    const last = groups.at(-1);
+    if (!b.product) groups.push(b.text);
+    else if (Array.isArray(last)) last.push({ product: b.product, text: b.text });
+    else groups.push([{ product: b.product, text: b.text }]);
+  }
+  if (rest.length) groups.push(rest.map((product) => ({ product })));
+  return (
+    <div className="flex flex-col gap-2.5">
+      {groups.map((g, i) => (Array.isArray(g) ? <ProductList key={i} rows={g} {...actions} /> : <div key={i} className={BUBBLE}>{g}</div>))}
     </div>
   );
 }

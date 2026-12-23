@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { askedText, askGemini, assistantEnabled, cardsFor, guideFor, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
-import { checkedAnswer } from "@/lib/condition-guide";
+import { checkedAnswer, directAnswer, sheetOf } from "@/lib/condition-guide";
 import { getPublicDistributor } from "@/lib/distributors";
 import { clientIp } from "@/lib/rate-limit";
 import { takeWinnieTurn } from "@/lib/winnie-public";
@@ -44,10 +44,12 @@ export async function POST(request: Request) {
   }
   try {
     const guide = await guideFor(turns);
-    const system = await publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
-    const answer = checkedAnswer(await askGemini(system, turns, "winnie_publico"), guide);
-    after(() => reportSuccess("winnie"));
-    return Response.json({ answer, products: await cardsFor(answer, turns, guide) });
+    const prompt = () => publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
+    // La lista por padecimiento y las urgencias salen de los datos: siempre con el mismo orden y al instante.
+    const direct = directAnswer(guide);
+    const answer = direct ?? checkedAnswer(await askGemini(await prompt(), turns, "winnie_publico"), guide);
+    if (!direct) after(() => reportSuccess("winnie"));
+    return Response.json({ answer, products: await cardsFor(answer, turns, guide), sheet: direct && guide ? sheetOf(guide) : null });
   } catch (e) {
     after(() => reportFailure("winnie", e));
     console.error("winnie_public_failed", { message: (e as Error).message });

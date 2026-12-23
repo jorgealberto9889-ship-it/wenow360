@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WENOW_PRODUCTS as catalog } from "../scripts/data/wenow-catalog";
 import { COMMITTEE } from "./committee";
-import { checkedAnswer, composedAnswer, conditionGuide, CONDITIONS, ENDO_INGREDIENTS, excludedText, guideText, type Guide } from "./condition-guide";
+import { checkedAnswer, composedAnswer, conditionGuide, CONDITIONS, directAnswer, ENDO_INGREDIENTS, excludedText, guideText, sheetOf, type Guide } from "./condition-guide";
 
 const ask = (latest: string, before = "") => conditionGuide(latest, before, catalog);
 const plan = (latest: string, before = "") => {
@@ -83,4 +83,21 @@ test("los textos no prometen curar ni usan arrobas", () => {
   const all = CONDITIONS.map((c) => JSON.stringify(c.pool) + (c.care ?? "")).join(" ");
   assert.doesNotMatch(all, /\bcuran?\b|previenen?\b|\btratan?\b|@|nos dijiste|bloom/i);
   assert.match(guideText(plan("tengo diabetes")), /exactamente estos 4 productos/);
+});
+
+test("la lista por padecimiento sale ordenada, con el precio una sola vez", () => {
+  const s = sheetOf(plan("sufro de insomnio"))!;
+  assert.equal(s.items.length, 4);
+  assert.deepEqual(s.items.filter((i) => i.price).map((i) => i.id), ["endo"]);
+  assert.match(s.price!, /\$990/);
+  assert.ok(s.intro.length < 160 && s.items.every((i) => i.ingredients.length === 3 && i.how.length < 130));
+});
+
+test("las respuestas fijas no pasan por el modelo y las demás sí", () => {
+  assert.ok(directAnswer(ask("tengo diabetes")));
+  assert.ok(directAnswer(ask("Tomo warfarina", "tengo diabetes")));
+  assert.match(directAnswer(ask("tengo cáncer"))!, /oncología/);
+  assert.equal(directAnswer(ask("¿cuánto cuesta el kit?", "tengo cáncer")), null);
+  assert.equal(directAnswer(ask("¿Con cuál me conviene empezar?", "tengo diabetes")), null);
+  assert.equal(directAnswer(ask("quiero más energía")), null);
 });

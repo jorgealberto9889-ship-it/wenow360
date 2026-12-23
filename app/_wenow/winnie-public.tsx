@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { BRAND } from "@/lib/brand";
 import type { ChatProduct } from "@/lib/chat-products";
+import type { Sheet } from "@/lib/condition-guide";
 import { Bubble } from "./assistant";
 import { RichAnswer, scrollChat, useChatViewport } from "./chat-ui";
 import type { Distributor } from "./questions";
 import { ArrowRight, cx, noAutofill } from "./ui";
 import { OPEN_WINNIE_EVENT, WinnieOrb } from "./winnie-orb";
 
-type Message = { role: "user" | "model"; content: string; error?: boolean; products?: ChatProduct[] };
+type Message = { role: "user" | "model"; content: string; error?: boolean; products?: ChatProduct[]; sheet?: Sheet | null };
 
 const MAX_CHARS = 500;
 const GREETING = `¡Hola! Soy ${BRAND.assistantName}, el asistente virtual de ${BRAND.shortName}. Te explico qué es ${BRAND.name}, cómo actúan los ingredientes de los productos y qué hábitos pueden ayudarte con lo que te preocupa. ¿En qué te ayudo?`;
@@ -60,8 +61,8 @@ export function WinniePublic({ distributor, onStart }: { distributor: Distributo
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message, history, distributor: distributor.slug }),
       });
-      const body = (await res.json().catch(() => ({}))) as { answer?: string; products?: ChatProduct[]; error?: string };
-      setMessages((m) => [...m, body.answer ? { role: "model", content: body.answer, products: body.products } : { role: "model", content: body.error ?? "No pude responder en este momento.", error: true }]);
+      const body = (await res.json().catch(() => ({}))) as { answer?: string; products?: ChatProduct[]; sheet?: Sheet | null; error?: string };
+      setMessages((m) => [...m, body.answer ? { role: "model", content: body.answer, products: body.products, sheet: body.sheet } : { role: "model", content: body.error ?? "No pude responder en este momento.", error: true }]);
     } catch {
       setMessages((m) => [...m, { role: "model", content: "No pude conectarme. Revisa tu conexión e intenta de nuevo.", error: true }]);
     } finally {
@@ -125,7 +126,7 @@ export function WinniePublic({ distributor, onStart }: { distributor: Distributo
               <div data-mensajes className="mt-3 flex flex-col gap-2.5">
                 {messages.map((m, i) =>
                   m.products?.length ? (
-                    <RichAnswer key={i} content={m.content} products={m.products} onAsk={(q) => void ask(q)} />
+                    <RichAnswer key={i} content={m.content} products={m.products} sheet={m.sheet} last={i === messages.length - 1} onDraft={(t) => { setDraft(t); inputRef.current?.focus(); }} onAsk={(q) => void ask(q)} />
                   ) : (
                     <Bubble key={i} role={m.role} content={m.content} playing={null} onPlay={() => {}} />
                   ),

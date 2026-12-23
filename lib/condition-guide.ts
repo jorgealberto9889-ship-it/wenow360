@@ -313,10 +313,10 @@ function sexIn(t: string): "male" | "female" | null {
 }
 
 export type Product = { id: string; name: string; publicPrice: number; distributorPrice: number };
-type PlanItem = Item & { name: string; price: string };
+export type PlanItem = Item & { name: string; price: string };
 export type Guide =
-  | { kind: "urgent" | "review"; say: string; enforce: boolean; names: string[] }
-  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean };
+  | { kind: "urgent" | "review"; say: string; enforce: boolean; direct: boolean; names: string[] }
+  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean };
 
 const AVOID_FORMAT = /\bhabitos?\b|\bdieta\b|que (puedo|debo) comer|ejercicios?\b|receta|que es (la|el|un|una)\b|sintomas?\b|\bcura(n|r|rme)?\b|(dejar|suspender|cambiar)[^.?!]{0,20}(medic|pastilla|tratamiento|insulina|metformin)/;
 
@@ -327,7 +327,7 @@ export function conditionGuide(latest: string, asked: string, products: Product[
   const namesProduct = products.some((p) => now.includes(plain(p.name).replace(/\+$/, "")));
 
   const review = REVIEW.find((r) => mentions(all, r.match));
-  if (review) return { kind: review.kind, say: review.say, enforce: !namesProduct || review.kind === "urgent", names: products.map((p) => p.name) };
+  if (review) return { kind: review.kind, say: review.say, enforce: !namesProduct || review.kind === "urgent", direct: mentions(now, review.match) && (!namesProduct || review.kind === "urgent"), names: products.map((p) => p.name) };
 
   const inLatest = CONDITIONS.filter((c) => mentions(now, c.match));
   const topics = (inLatest.length ? inLatest : CONDITIONS.filter((c) => mentions(all, c.match))).slice(0, 3);
@@ -352,8 +352,9 @@ export function conditionGuide(latest: string, asked: string, products: Product[
     }
   }
   return {
-    kind: "plan", topics: topics.map((t) => t.name), items, care: topics.flatMap((t) => t.care ?? []),
-    enforce: inLatest.length > 0 && items.length > 0 && !namesProduct && !AVOID_FORMAT.test(now),
+    kind: "plan", told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, care: topics.flatMap((t) => t.care ?? []),
+    // «Tomo metformina», en respuesta a la pregunta de Winnie, vuelve a mostrar la lista ya ajustada.
+    enforce: (inLatest.length > 0 || /^(si,? )?(tambien )?tomo\b/.test(now)) && items.length > 0 && !namesProduct && !AVOID_FORMAT.test(now),
   };
 }
 
@@ -375,7 +376,25 @@ export function guideText(g: Guide): string {
   ].filter(Boolean).join("\n") + "\n\n";
 }
 
-/** Respuesta armada solo con los datos, para cuando la del modelo no cumple. */
+/** Lista por padecimiento lista para pintarse: siempre el mismo orden y sin párrafos largos. */
+export type Sheet = { intro: string; items: { id: string; name: string; ingredients: string[]; how: string; price: string | null }[]; price: string | null; notes: string[]; ask: string };
+export function sheetOf(g: Guide): Sheet | null {
+  if (g.kind !== "plan") return null;
+  const n = g.items.length;
+  // El precio más común va una sola vez al final; solo se repite en el producto que cuesta distinto.
+  const common = g.items.map((i) => i.price).sort((a, b) => g.items.filter((i) => i.price === b).length - g.items.filter((i) => i.price === a).length)[0];
+  return {
+    intro: n === PLAN_SIZE
+      ? `Para apoyar ${list(g.topics)}, estos 4 son los que más se relacionan. No necesitas tomarlos todos.`
+      : `Para apoyar ${list(g.topics)}, con lo que me cuentas solo te sugiero ${n === 1 ? "este producto" : `estos ${n}`}. Los demás no me parecen adecuados en tu caso.`,
+    items: g.items.map((i) => ({ id: i.id, name: i.name, ingredients: i.ingredients, how: `${i.how[0].toUpperCase()}${i.how.slice(1)}.`, price: i.price === common ? null : i.price })),
+    price: common ?? null,
+    notes: [...g.care, COLLAGEN_NOTE(g.items), "Son un apoyo y no reemplazan tu tratamiento: coméntalo con tu médico antes de empezar."].filter(Boolean),
+    ask: g.told ? "¿Tomas algo más o tienes otra condición? Así ajusto la lista." : "¿Tomas algún medicamento o tienes otra condición? Así ajusto la lista.",
+  };
+}
+
+/** La misma respuesta en texto: es lo que se guarda en la conversación y lo que lee el modelo después. */
 export function composedAnswer(g: Guide): string {
   if (g.kind !== "plan") return g.say;
   const prices = [...new Set(g.items.map((i) => i.price))];
@@ -395,6 +414,9 @@ function claims(t: string) {
   for (const m of t.matchAll(CLAIM)) if (!/\b(no|ni|sin|nunca|tampoco)\b[^.!?\n]{0,40}$/.test(t.slice(0, m.index))) return true;
   return false;
 }
+
+/** Respuesta que no necesita al modelo (padecimientos, urgencias y casos delicados); null si debe redactarla él. */
+export const directAnswer = (g: Guide | null) => (g && (g.kind === "plan" ? g.enforce : g.direct) ? composedAnswer(g) : null);
 
 /** Deja pasar la respuesta del modelo solo si respeta la guía; si no, entrega la armada con los datos. */
 export function checkedAnswer(answer: string, g: Guide | null): string {
