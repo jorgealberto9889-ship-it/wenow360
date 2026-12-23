@@ -1,5 +1,6 @@
 "use client";
 
+import { FULL_SCAN } from "@/lib/scan-plan";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckIcon, cx, PrimaryButton, Screen, TextButton, TopBar } from "./ui";
 
@@ -317,9 +318,9 @@ export function ScanStep({
           </span>
           <h1 className="mt-5 text-[23px] font-extrabold tracking-[-0.015em] text-[var(--navy)]">¡Escaneo completado!</h1>
           <p className="mt-2.5 max-w-[300px] text-[14px] leading-[1.55] text-[#4a4547]">
-            Leímos {read} con claridad y ya forma parte de tu evaluación. Verás tu panel de mediciones en tu resultado.
+            Leímos {read} con claridad y ya forma parte de tu evaluación. Lo verás en tu panel de bienestar.
           </p>
-          {!respiratory && (
+          {FULL_SCAN && !respiratory && (
             <p className="mt-3 max-w-[300px] text-[12.5px] leading-normal text-[var(--muted)]">
               Tu respiración no se leyó con suficiente claridad esta vez, así que no la usaremos.
             </p>
@@ -382,11 +383,13 @@ export function ScanStep({
             </svg>
           </div>
           <h1 className="mt-3.5 text-[23px] leading-[1.28] font-extrabold tracking-[-0.015em] text-[var(--navy)]">
-            Un dato opcional que puede hacer tu resultado más preciso
+            Un dato opcional para completar tu resultado
           </h1>
           <p className="mt-2.5 text-[13.5px] leading-[1.55] text-[#4a4547]">
             {provider === "shenai"
-              ? `Con la cámara de tu teléfono medimos tu pulso, tu variabilidad cardiaca, tu respiración, tu índice de estrés y tu actividad parasimpática en ${seconds} segundos, sin tocar nada.`
+              ? !FULL_SCAN
+                ? `Con la cámara de tu teléfono medimos tu pulso en ${seconds} segundos, sin tocar nada. Tu nivel de estrés y tu recuperación los calculamos con tus respuestas.`
+                : `Con la cámara de tu teléfono medimos tu pulso, tu variabilidad cardiaca, tu respiración, tu índice de estrés y tu actividad parasimpática en ${seconds} segundos, sin tocar nada.`
               : `Con la cámara de tu teléfono podemos leer tu frecuencia cardiaca y tu frecuencia respiratoria en ${seconds} segundos, sin tocar nada.`}
           </p>
           {status.kind === "failed" && (
@@ -411,7 +414,7 @@ export function ScanStep({
             </div>
           ))}
           <p className="mt-4 text-[11px] leading-normal text-[#8a8587]">
-            Al tocar «Escanear», autorizas este uso de tu cámara para medir {provider === "shenai" ? "estos cinco datos" : "estos dos datos"}. {provider === "shenai"
+            Al tocar «Escanear», autorizas este uso de tu cámara para medir {provider !== "shenai" ? "estos dos datos" : FULL_SCAN ? "estos cinco datos" : "tu pulso (y tu respiración, si la lectura lo permite)"}. {provider === "shenai"
               ? "El video se procesa en tu propio teléfono con la tecnología de Shen.AI, nuestro proveedor, y no se almacena."
               : "El video se procesa con VitalLens, nuestro proveedor, y no se almacena."}
           </p>

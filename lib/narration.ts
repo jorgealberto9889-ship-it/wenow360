@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  AREAS_INTRO, areaReason, areaStatus, areaWhy, biometricInsights, bridgeText, introText, offerSpeech,
+  AREAS_INTRO, areaReason, areaStatus, areaWhy, biometricInsights, bridgeText, introText, lifestyleInsights, offerSpeech, panelCta,
   PRIORITY_WORD, howToTake, kitPairs, productContent, productTip, reasonText, recap, topBenefits,
 } from "@/app/_wenow/copy";
 import type { Draft } from "@/app/_wenow/questions";
@@ -47,7 +47,7 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
         r.first ? `Hola, ${r.first}.` : "Hola.",
         `Nos dijiste que tu prioridad hoy es ${r.primary}${r.secondaryClause}. ${r.closing}`,
         `${r.notes}${r.outro}`,
-        `${r.next} Toca «${result.biometric ? "Ver mi panel de mediciones" : "Ver lo que encontramos"}» para continuar.`,
+        `${r.next} Toca «${panelCta(result) ?? "Ver lo que encontramos"}» para continuar.`,
       ];
     }
     case "areas":
@@ -57,12 +57,16 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
         ...result.areas.map((a) => `${a.title}: ${areaStatus(a).toLowerCase()}. ${areaReason(a)} ${areaWhy(a)}`),
       ];
     case "biometric": {
-      if (!result.biometric) return [];
-      const { items, note } = biometricInsights(result.biometric, draft);
+      const { biometric, lifestyle } = result;
+      if (!biometric && !lifestyle) return [];
+      const { items, note } = biometric ? biometricInsights(biometric, draft) : { items: [], note: null };
       return [
-        "Este es tu panel de mediciones, a partir de tu escaneo. Es orientativo y no reemplaza un estudio clínico.",
+        !lifestyle ? "Este es tu panel de mediciones, a partir de tu escaneo. Es orientativo y no reemplaza un estudio clínico."
+          : biometric ? "Este es tu panel de bienestar. Reúne lo que midió la cámara y lo que nos contaste. Es orientativo y no reemplaza un estudio clínico."
+          : "Este es tu panel de bienestar, a partir de lo que nos contaste. Es orientativo y no reemplaza un estudio clínico.",
         ...items.map((i) => `${i.label}: ${i.reading.toLowerCase()}. ${i.what} ${i.context}`),
         ...(note ? [note] : []),
+        ...(lifestyle ? lifestyleInsights(lifestyle, biometric?.values.stressIndex != null) : []),
       ];
     }
     case "analysis":

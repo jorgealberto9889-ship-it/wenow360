@@ -1,6 +1,7 @@
 import { BRAND } from "../brand";
 import { GOAL_LABELS, type Answers, type GoalId, type MetricId } from "./answers";
 import { describeBiometrics, respiratoryElevated, respiratoryStressBoost, stressElevated, type BiometricInput, type BiometricReading } from "./biometrics";
+import { describeLifestyle, type LifestyleReading } from "./lifestyle";
 
 // Motor de recomendación de WeNow 360. Mecanismo heredado de WeNow 360 V2 (puntaje por objetivo y por
 // métrica, exclusiones de seguridad, pares incompatibles, kit de 3–4 productos) con el catálogo de
@@ -38,6 +39,8 @@ export type EngineResult = {
   reviewNotes: string[];
   habits: Habit[];
   biometric: BiometricReading | null;
+  // Estrés y recuperación según las respuestas. Los resultados guardados antes del 2026-12-23 no lo traen.
+  lifestyle?: LifestyleReading | null;
   recommendations: Recommendation[];
 };
 
@@ -227,10 +230,10 @@ export function calculateResult(a: Answers, catalog: EngineProduct[], biometricI
   const analysisSummary = buildAnalysisSummary(a, areas);
   const medicalAttention = buildMedicalAttention(a);
   const biometric = describeBiometrics(biometricInput);
-  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric };
+  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric, lifestyle: describeLifestyle(a, biometric) };
 
   const stop = (headline: string, explanation: string, reviewNotes: string[] = []): EngineResult => ({
-    ...base, stopped: true, headline, explanation, reviewNotes, recommendations: [],
+    ...base, lifestyle: null, stopped: true, headline, explanation, reviewNotes, recommendations: [],
   });
   if (a.age < 18) {
     return stop(`${BRAND.name} está disponible únicamente para mayores de 18 años`, "No generaremos recomendaciones para personas menores de edad.");

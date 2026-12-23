@@ -4,6 +4,9 @@ import type { Ficha } from "@/db/schema";
 import type { ResultProduct } from "@/lib/assessments";
 import { GOAL_LABELS, type GoalId, type MetricId } from "@/lib/engine/answers";
 import type { BiometricReading } from "@/lib/engine/biometrics";
+import type { EngineResult } from "@/lib/engine/engine";
+import type { LifestyleReading } from "@/lib/engine/lifestyle";
+import { FULL_SCAN } from "@/lib/scan-plan";
 import type { Recommendation, WellnessArea } from "@/lib/engine/engine";
 import { BRAND } from "@/lib/brand";
 import { KIT_TOTAL, SHIPPING, kitOffer } from "@/lib/kit";
@@ -74,6 +77,17 @@ export function areaReason(area: WellnessArea) {
 export const areaWhy = (area: WellnessArea) => (area.metric ? WHY_IT_MATTERS[area.metric] : area.detail);
 export const areaStatus = (area: WellnessArea) => AREA_STATUS[area.score];
 
+// Botón que abre el panel (también lo dice la voz). Sin escaneo ni lectura según respuestas, no hay panel.
+export const panelCta = (r: EngineResult) => (r.lifestyle ? "Ver mi panel de bienestar" : r.biometric ? "Ver mi panel de mediciones" : null);
+
+// Lo que se cuenta del estrés y la recuperación: siempre aclara que sale de las respuestas, no del escaneo.
+export function lifestyleInsights(l: LifestyleReading, stressMeasured: boolean) {
+  return [
+    ...(stressMeasured ? [] : [`Tu nivel de estrés, según tus respuestas: ${l.stress.label.toLowerCase()}, ${l.stress.score.toFixed(1)} de 10. ${l.stress.context}`]),
+    `Tu recuperación, según tus respuestas: ${l.recovery.label.toLowerCase()}, ${l.recovery.score} de 100. ${l.recovery.context}`,
+  ];
+}
+
 export function biometricInsights(bio: BiometricReading, draft: Draft) {
   const items: { label: string; what: string; reading: string; context: string }[] = [];
   if (bio.heartRate) {
@@ -122,7 +136,7 @@ export function biometricInsights(bio: BiometricReading, draft: Draft) {
       context: "Un valor más alto indica más influencia de la rama de calma y recuperación.",
     });
   }
-  const note = !bio.respiratoryRate ? "Tu respiración no se pudo leer con suficiente claridad esta vez, así que no la usamos." : null;
+  const note = FULL_SCAN && !bio.respiratoryRate ? "Tu respiración no se pudo leer con suficiente claridad esta vez, así que no la usamos." : null;
   return { items, note };
 }
 

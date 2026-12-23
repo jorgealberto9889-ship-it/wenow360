@@ -1,3 +1,4 @@
+import { FULL_SCAN } from "@/lib/scan-plan";
 import { LEAD_STATUS, shortDate } from "@/lib/admin/format";
 import { operations } from "@/lib/admin/queries";
 import { requireAdmin } from "@/lib/dal";
@@ -14,7 +15,7 @@ const SERVICES = (domainNote: string): Service[] => [
   { name: "Alojamiento y entrega", value: "La plataforma está en línea 24/7, con entrega rápida y actualizaciones sin interrupciones.", active: true },
   { name: "Dominio y seguridad HTTPS", value: `Dirección propia con certificado de seguridad que protege los datos de cada persona. ${domainNote}`, active: true },
   { name: "Base de datos", value: "Resguarda evaluaciones, prospectos y resultados de forma segura y con alta disponibilidad.", active: Boolean(process.env.TURSO_DATABASE_URL) },
-  { name: "Escaneo facial con la cámara (rPPG)", value: "Mide pulso, variabilidad, respiración, estrés y actividad parasimpática sin sensores ni contacto.", active: scanProvider() !== null },
+  { name: "Escaneo facial con la cámara (rPPG)", value: FULL_SCAN ? "Mide pulso, variabilidad, respiración, estrés y actividad parasimpática sin sensores ni contacto." : "Mide el pulso sin sensores ni contacto. El estrés y la recuperación se calculan con las respuestas.", active: scanProvider() !== null },
   { name: "Winnie, asistente con IA", value: "Resuelve dudas sobre productos, ingredientes y hábitos, a cualquier hora.", active: Boolean(process.env.GEMINI_API_KEY) },
   { name: "Narración del resultado con voz", value: "Explica el resultado en voz alta, sección por sección, para una experiencia más cercana.", active: Boolean(process.env.GOOGLE_TTS_API_KEY) },
   { name: "Correos automáticos", value: "Envía el resultado a cada persona, avisa a los asesores y programa recordatorios.", active: Boolean(process.env.RESEND_API_KEY) },

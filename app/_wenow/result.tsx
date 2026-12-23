@@ -7,7 +7,7 @@ import { BRAND } from "@/lib/brand";
 import { KIT_PRODUCT_PRICE, KIT_SIZE, KIT_TOTAL, MEMBERSHIP_FEE, PUBLIC_REFERENCE, SHIPPING_NOTE } from "@/lib/kit";
 import type { PriorityLabel } from "@/lib/engine/engine";
 import {
-  AREAS_INTRO, areaReason, areaStatus, areaWhy, bridgeText, firstName, introText, kitPairs, offerNumbers, productContent, productTip, reasonText, recap,
+  AREAS_INTRO, areaReason, areaStatus, areaWhy, bridgeText, firstName, introText, kitPairs, offerNumbers, panelCta, productContent, productTip, reasonText, recap,
 } from "./copy";
 import { Assistant, WinnieInvite } from "./assistant";
 import { ClinicalPanel } from "./clinical-panel";
@@ -24,7 +24,7 @@ function sequencesFor(saved: SubmitResult): Sequences {
   const hasProducts = !saved.result.stopped && saved.products.length > 0;
   return {
     act1: ["recap"],
-    panel: saved.result.biometric ? ["biometric"] : [],
+    panel: panelCta(saved.result) ? ["biometric"] : [],
     act2: ["areas", "analysis", "habits", ...(hasProducts ? ["bridge"] : [])],
     act3: [
       "intro",
@@ -37,7 +37,7 @@ function titlesFor(saved: SubmitResult): Record<string, string> {
   return {
     recap: "Lo que nos contaste",
     areas: "Tu resumen de bienestar",
-    biometric: "Tu panel de mediciones",
+    biometric: saved.result.lifestyle ? "Tu panel de bienestar" : "Tu panel de mediciones",
     analysis: "¿Qué significa tu resultado?",
     habits: "Hábitos sugeridos",
     bridge: "Lo que sigue",
@@ -114,16 +114,17 @@ function ResultActs({ saved, draft, name, distributor, voice, seq, assistantToke
 
   if (act === 1) {
     return (
-      <Screen fixedFooter footer={<NextButton key="act1" voice={voice} onClick={() => goTo(saved.result.biometric ? "panel" : 2)}>{saved.result.biometric ? "Ver mi panel de mediciones" : "Ver lo que encontramos"}</NextButton>}>
+      <Screen fixedFooter footer={<NextButton key="act1" voice={voice} onClick={() => goTo(panelCta(saved.result) ? "panel" : 2)}>{panelCta(saved.result) ?? "Ver lo que encontramos"}</NextButton>}>
         <ActLabel>Acto 1 de 3 · Antes de tu resultado</ActLabel>
         <ActOne draft={draft} name={name} seq={seq.act1} />
       </Screen>
     );
   }
-  if (act === "panel" && saved.result.biometric) {
+  if (act === "panel" && panelCta(saved.result)) {
     return (
       <ClinicalPanel
         bio={saved.result.biometric}
+        lifestyle={saved.result.lifestyle}
         completedAt={saved.completedAt}
         footer={<NextButton key="panel" voice={voice} onClick={() => goTo(2)}>Ver lo que encontramos</NextButton>}
       />

@@ -1,5 +1,6 @@
 "use client";
 
+import { FULL_SCAN } from "@/lib/scan-plan";
 import type { ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
 import { Ring360 } from "./ring";
@@ -17,7 +18,9 @@ const TOOLS: { title: string; text: string; icon: ReactNode }[] = [
   },
   {
     title: "Escaneo facial rPPG",
-    text: "Cinco mediciones con la cámara (pulso, variabilidad, respiración, estrés y actividad parasimpática) en un panel clínico que tus clientes recuerdan.",
+    text: FULL_SCAN
+      ? "Cinco mediciones con la cámara (pulso, variabilidad, respiración, estrés y actividad parasimpática) en un panel que tus clientes recuerdan."
+      : "El pulso de tus clientes, medido con la cámara, en un panel que también muestra su nivel de estrés y su recuperación según sus respuestas.",
     icon: <><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><path d="M3 12h4l2-4 3 8 2-4h7" /></>,
   },
   {

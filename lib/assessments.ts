@@ -1,4 +1,5 @@
 import "server-only";
+import { scanProvider } from "./scan-provider";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { calculateResult, ENGINE_VERSION, type EngineResult } from "./engine/engine";
@@ -115,8 +116,7 @@ export async function submitAssessment(input: Submission): Promise<SubmitResult>
     }
 
     if (biometric) {
-      const shenai = [biometric.hrvSdnnMs, biometric.hrvLnrmssdMs, biometric.stressIndex, biometric.parasympatheticActivity].some((v) => v != null);
-      await tx.insert(schema.biometricReadings).values({ assessmentId: id, provider: shenai ? "shenai" : "vitallens", ...biometric });
+      await tx.insert(schema.biometricReadings).values({ assessmentId: id, provider: scanProvider() ?? "vitallens", ...biometric });
     }
 
     const consent = (consentType: typeof schema.consents.$inferInsert.consentType, accepted: boolean) => ({

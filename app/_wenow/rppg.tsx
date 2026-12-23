@@ -1,5 +1,6 @@
 "use client";
 
+import { FULL_SCAN } from "@/lib/scan-plan";
 import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 import { useInView } from "./trust";
@@ -88,12 +89,14 @@ function SignalCard({ live }: { live: boolean }) {
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
         {[
           ["Frecuencia cardiaca", bpm, "lpm", 7, 0],
+          ...(!FULL_SCAN ? [] : [
           ["Frecuencia respiratoria", rpm, "rpm", 5, 150],
           ["Variabilidad cardiaca", hrv, "ms", 6, 300],
           ["Índice de estrés", (stress / 10).toFixed(1), "/ 10", 3, 450],
           ["Actividad parasimpática", para, "%", 7, 600],
+          ]),
         ].map(([label, value, unit, segs, delay], i) => (
-          <div key={label as string} className={i === 4 ? "col-span-2" : undefined}>
+          <div key={label as string} className={i === 4 || !FULL_SCAN ? "col-span-2" : undefined}>
             <dt className="text-[10px] font-semibold tracking-[0.06em] text-[#b1abae] uppercase">{label}</dt>
             <dd className="mt-0.5 font-mono text-[24px] leading-none font-medium text-white tabular-nums">{value}<span className="ml-1 text-[11px] text-[#b1abae]">{unit}</span></dd>
             <div className="mt-2"><Segments value={segs as number} live={live} delay={delay as number} /></div>
@@ -131,7 +134,7 @@ const STAGES = [
 const STEPS = [
   ["01", "Enciende tu cámara", "Con buena luz y de frente, desde tu celular o computadora."],
   ["02", "Mírala unos segundos", "Sin tocar nada: la cámara observa tu rostro, menos de un minuto."],
-  ["03", "Recibe tu lectura", "Cinco mediciones en un panel clínico propio, que además enriquecen tu evaluación."],
+  ["03", "Recibe tu lectura", FULL_SCAN ? "Cinco mediciones en un panel propio, que además enriquecen tu evaluación." : "Tu pulso en un panel propio, junto con tu nivel de estrés y tu recuperación según tus respuestas."],
 ];
 
 const STAGE_MS = 4200;
@@ -195,7 +198,7 @@ export function RppgSection({ children }: { children?: ReactNode }) {
             Tu pulso, leído <span className="text-[#ff6fb0]">con la cámara</span>
           </h2>
           <p className="mt-4 text-[15px] leading-[1.65] text-[#d9d2d5]">
-            La <strong className="font-bold text-white">fotopletismografía remota (rPPG)</strong> detecta los cambios casi invisibles de color que el flujo de sangre provoca en tu piel con cada latido. Con eso, una cámara común estima tu frecuencia cardiaca y respiratoria, tu variabilidad cardiaca, un índice de estrés y tu actividad parasimpática: sin sensores, sin pulseras y sin tocar nada.
+            La <strong className="font-bold text-white">fotopletismografía remota (rPPG)</strong> detecta los cambios casi invisibles de color que el flujo de sangre provoca en tu piel con cada latido. Con eso, una cámara común estima {FULL_SCAN ? "tu frecuencia cardiaca y respiratoria, tu variabilidad cardiaca, un índice de estrés y tu actividad parasimpática" : "tu frecuencia cardiaca"}: sin sensores, sin pulseras y sin tocar nada.
           </p>
         </div>
 
