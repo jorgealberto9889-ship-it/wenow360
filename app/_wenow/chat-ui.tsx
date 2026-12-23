@@ -44,13 +44,13 @@ export function scrollChat(list: HTMLElement | null, toAnswer: boolean) {
 export const plain = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*-]\s+/gm, "• ").replace(/[*#]/g, "");
 
 type Actions = { onAsk?: (q: string) => void; storeHref?: (id: string) => string };
-type Row = { product: ChatProduct; text?: string; ingredients?: string[]; price?: string | null };
+type Row = { product: ChatProduct; text?: string; ingredients?: string[]; details?: string[]; price?: string | null };
 
 const BUBBLE = "max-w-[92%] self-start rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 text-[14px] leading-[1.5] whitespace-pre-line text-[#4a4547] ring-1 ring-[var(--line)]";
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // Un renglón por producto. Lo esencial a la vista; el modo de uso y los enlaces, al tocarlo.
-function ProductRow({ product: p, text, ingredients, price, onAsk, storeHref }: Row & Actions) {
+function ProductRow({ product: p, text, ingredients, details, price, onAsk, storeHref }: Row & Actions) {
   const [open, setOpen] = useState(false);
   const action = "press rounded-full border-[1.5px] border-[#efc9da] bg-[#fbeef4] px-3 py-1.5 text-[12px] font-bold text-[var(--blue)]";
   return (
@@ -69,6 +69,11 @@ function ProductRow({ product: p, text, ingredients, price, onAsk, storeHref }: 
         </span>
         <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden className={`shrink-0 text-[var(--muted)] transition-transform ${open ? "rotate-180" : ""}`}><path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
+      {ingredients && details && (
+        <ul className="space-y-1.5 px-3 pb-3 text-[13px] leading-[1.45] text-[#4a4547]">
+          {ingredients.map((ing, i) => <li key={ing} className="border-l-2 border-[#efc9da] pl-2.5"><strong className="text-[var(--blue)]">{capital(ing)}:</strong> {details[i]}</li>)}
+        </ul>
+      )}
       {open && (
         <div className="px-3 pb-3">
           <p className="text-[12.5px] leading-[1.5] text-[var(--muted)]"><strong className="text-[var(--navy)]">Cómo se toma:</strong> {p.usage}</p>
@@ -95,7 +100,7 @@ function ProductList({ rows, price, ...actions }: { rows: Row[]; price?: string 
 function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { sheet: Sheet; products: ChatProduct[]; last?: boolean; onDraft?: (t: string) => void } & Actions) {
   const rows = sheet.items.flatMap((i) => {
     const product = products.find((p) => p.id === i.id);
-    return product ? [{ product, text: i.how, ingredients: i.ingredients, price: i.price }] : [];
+    return product ? [{ product, text: i.how, ingredients: i.ingredients, details: i.details, price: i.price }] : [];
   });
   const reply = "press rounded-full border-[1.5px] border-[var(--blue)] bg-white px-3 py-2 text-[12px] font-bold text-[var(--blue)]";
   return (

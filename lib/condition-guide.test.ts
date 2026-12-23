@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { WENOW_PRODUCTS as catalog } from "../scripts/data/wenow-catalog";
 import { COMMITTEE } from "./committee";
 import { checkedAnswer, composedAnswer, conditionGuide, CONDITIONS, directAnswer, ENDO_INGREDIENTS, excludedText, guideText, sheetOf, type Guide } from "./condition-guide";
+import { DETAILS, detailOf } from "./ingredient-details";
 
 const ask = (latest: string, before = "") => conditionGuide(latest, before, catalog);
 const plan = (latest: string, before = "") => {
@@ -105,7 +106,7 @@ test("las respuestas fijas no pasan por el modelo y las demás sí", () => {
 test("cada padecimiento explica el porqué, da ciencia de sus ingredientes y pregunta, y contestarla no repite la lista", () => {
   const names = new RegExp(catalog.map((p) => p.name.replace("+", "\\+")).join("|"));
   for (const c of CONDITIONS) {
-    const text = [c.why, ...c.science.map(([, f]) => f)].join(" ");
+    const text = [c.why, ...c.more, ...c.science.map(([, f]) => f)].join(" ");
     assert.ok(c.why.length < 280 && !names.test(text), c.name);
     assert.doesNotMatch(text, /\bcuran?\b|previen|\btratar?\b|garantiz|@/i);
     // Cada dato habla de un ingrediente que está en la lista de ese padecimiento.
@@ -129,5 +130,26 @@ test("el resumen va antes de la lista y solo cita ingredientes que se muestran",
     const text = composedAnswer(g);
     assert.ok(text.indexOf("Lo que dice la ciencia") < text.indexOf(`${g.items[0].name}: `), q);
     assert.ok(text.length < 4000);
+  }
+});
+
+test("cada ingrediente de cada producto explica cómo ayuda y por qué", () => {
+  const topics = new Set(CONDITIONS.map((c) => c.name));
+  const used = new Set(CONDITIONS.flatMap((c) => c.pool.flatMap((x) => x.ingredients)));
+  for (const c of CONDITIONS) for (const x of c.pool) for (const ing of x.ingredients) assert.ok(detailOf(ing, c.name), `${c.name}: ${ing}`);
+  for (const [key, text] of Object.entries(DETAILS)) {
+    const [ing, topic] = key.split("|");
+    assert.ok(used.has(ing) && (!topic || topics.has(topic)), key);
+    assert.ok(text.length >= 60 && text.length <= 180 && text.endsWith("."), `${key}: ${text.length}`);
+    assert.doesNotMatch(text, /\bcuran?\b|previen|\btratar?\b|garantiz|@|satisfech[oa]\b/i, key);
+  }
+});
+
+test("el texto guardado de cualquier padecimiento, solo o en pareja, cabe en el límite del chat", () => {
+  const say = ["diabetes", "hipertensión", "colesterol", "obesidad", "gastritis", "colitis", "estreñimiento", "insomnio", "ansiedad", "artritis", "hígado graso", "infecciones frecuentes", "pérdida de memoria", "menopausia", "ovario poliquístico", "próstata", "disfunción eréctil", "migraña", "anemia", "hipotiroidismo"];
+  assert.equal(say.length, CONDITIONS.length);
+  for (const a of say) for (const b of say) {
+    const g = conditionGuide(`tengo ${a} y ${b}`, "", catalog);
+    if (g?.kind === "plan" && g.items.length) assert.ok(composedAnswer(g).length < 4000, `${a} y ${b}: ${composedAnswer(g).length}`);
   }
 });

@@ -6,22 +6,27 @@
 // RegeneREX lleva café (hipertensión, gastritis) y PureBody no va con enfermedad digestiva. Los padecimientos de `REVIEW`
 // no reciben lista aunque la guía los incluya (cáncer, lupus, epilepsia).
 import { INCOMPATIBLE_PAIRS } from "./engine/pairs";
+import { detailOf } from "./ingredient-details";
 
 export const PLAN_SIZE = 4;
 export const ENDO_INGREDIENTS = ["cannabidiol", "terpenos", "flavonoides"];
 
 type Item = { id: string; ingredients: [string, string, string]; how: string };
-// `why` explica por qué convienen esos productos, `science` son datos de ingredientes (solo se muestran los de la lista; hechos
+// `why` explica por qué convienen esos productos, `more` amplía qué pasa en el cuerpo y por qué se atiende así, `science` son datos de ingredientes (solo se muestran los de la lista; hechos
 // generales, sin citar autores ni cifras de efecto) y `follow` es la pregunta con la que sigue la conversación. No nombran productos: la
 // lista cambia según lo que cuente la persona.
 type Follow = { ask: string; options: string[] };
-type Condition = { name: string; why: string; science: [ingredient: string, fact: string][]; follow: Follow; match: RegExp; pool: Item[]; care?: string };
+type Condition = { name: string; why: string; more: [string, string]; science: [ingredient: string, fact: string][]; follow: Follow; match: RegExp; pool: Item[]; care?: string };
 const item = (id: string, ingredients: Item["ingredients"], how: string): Item => ({ id, ingredients, how });
 
 export const CONDITIONS: Condition[] = [
   {
     name: "tu control del azúcar",
     why: "Cuando comes, los carbohidratos se vuelven azúcar y pasan a la sangre. Esta combinación ayuda en dos frentes: la fibra hace que esa absorción sea más lenta, y los antioxidantes y minerales acompañan a tus células para que la aprovechen mejor.",
+    more: [
+      "El problema no es solo cuánta azúcar comes, sino qué tan rápido llega a la sangre y qué tan bien responde tu cuerpo a la insulina, la llave que la deja entrar a las células. Cuando esa llave no abre bien, el azúcar se queda circulando: aparecen el cansancio, la sed y los antojos, y con el tiempo se desgastan vasos y nervios.",
+      "Por eso conviene atenderlo por varios lados a la vez: que el azúcar entre más despacio, que las células la usen mejor y que estén protegidas de la oxidación. Funciona mejor junto con tu tratamiento, una caminata después de comer y verduras en cada plato.",
+    ],
     science: [
       ["nopal", "en estudios pequeños con personas con diabetes, comerlo en el desayuno se asoció con una subida menor de glucosa después de comer."],
       ["morera blanca", "sus hojas contienen DNJ, un compuesto que frena a las enzimas que convierten el almidón en azúcar."],
@@ -42,7 +47,11 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu presión arterial",
-    why: "La presión depende de qué tan relajados y flexibles están tus vasos, y también de la tensión con la que vives. Por eso esta combinación reúne ingredientes que apoyan la circulación, fibra que cuida tu corazón y otros que ayudan a relajarte.",
+    why: "La presión depende de qué tan relajados y flexibles están tus vasos, y también de la tensión con la que vives. Esta combinación reúne ingredientes que apoyan la circulación, fibra que cuida tu corazón y otros que ayudan a relajarte.",
+    more: [
+      "Imagina una manguera: si se pone rígida o se aprieta, el agua pasa con más fuerza. Lo mismo ocurre con tus vasos, y tu corazón tiene que trabajar de más todo el día. El estrés, dormir poco, la sal y la falta de movimiento los aprietan todavía más.",
+      "Por eso no basta con ver un solo punto. Aquí se juntan apoyo para que los vasos se relajen, antioxidantes que cuidan su pared interna y ayuda para bajar la tensión diaria. Menos sal y caminar casi todos los días suman mucho a ese trabajo.",
+    ],
     science: [
       ["L-arginina", "tu cuerpo la usa para fabricar óxido nítrico, la señal que relaja los vasos sanguíneos."],
       ["semilla de uva", "varios ensayos clínicos analizados en conjunto observaron reducciones pequeñas de la presión."],
@@ -64,6 +73,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu colesterol y triglicéridos",
     why: "Parte del colesterol se elimina por la digestión. La fibra ayuda a arrastrarlo, y los extractos vegetales acompañan a tu hígado en el manejo de las grasas. Los antioxidantes completan el cuidado de tus vasos.",
+    more: [
+      "El colesterol no es malo en sí: tu cuerpo lo usa para hormonas y células, y tu hígado produce la mayor parte. El problema llega cuando sobra y se oxida, porque así se pega más fácil a las paredes de las arterias. Los triglicéridos suben sobre todo con el azúcar, las harinas y el alcohol.",
+      "Por eso conviene actuar en tres puntos: que se absorba menos grasa, que el hígado la maneje mejor y que la que circula esté protegida de la oxidación. La constancia es lo que cuenta: estos cambios se valoran con un análisis después de unos meses, no en días.",
+    ],
     science: [
       ["chía", "es una de las fuentes vegetales más ricas en omega 3 (ALA)."],
       ["alcachofa", "ensayos clínicos con extracto de su hoja han observado reducciones modestas del colesterol."],
@@ -85,6 +98,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu peso",
     why: "Bajar de peso es más fácil cuando no tienes hambre todo el día y conservas tu músculo. Esta combinación junta fibra y proteína, que dan saciedad, con ingredientes que apoyan tu energía para moverte más.",
+    more: [
+      "Cuando comes menos, tu cuerpo se defiende: sube el hambre, baja la energía y, si falta proteína, pierdes músculo. Como el músculo es el que más calorías gasta, perderlo hace que el peso regrese. Dormir mal y el estrés también aumentan los antojos.",
+      "Por eso la estrategia no es aguantar hambre. La idea es llegar con menos apetito a la siguiente comida, cuidar el músculo y tener ganas de moverte. Los productos acompañan ese plan; lo que hace el cambio es sostenerlo cada semana.",
+    ],
     science: [
       ["proteína de suero de leche", "la proteína es el nutriente que más saciedad da y ayuda a conservar músculo al bajar de peso."],
       ["L-carnitina", "transporta las grasas al interior de las mitocondrias, donde se usan como energía."],
@@ -104,7 +121,11 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu gastritis y acidez",
-    why: "Un estómago irritado agradece tres cosas: suavidad, una digestión tranquila y menos tensión. Por eso reunimos semillas que forman un gel suave, plantas digestivas tradicionales e ingredientes que acompañan a la mucosa.",
+    why: "Un estómago irritado agradece tres cosas: suavidad, una digestión tranquila y menos tensión. Aquí reunimos semillas que forman un gel suave, plantas digestivas tradicionales e ingredientes que acompañan a la mucosa.",
+    more: [
+      "Tu estómago produce un ácido muy fuerte y se protege de él con una capa de moco. Cuando esa capa se adelgaza por el estrés, el alcohol, algunos analgésicos, el picante o la bacteria Helicobacter pylori, el ácido toca la pared y sientes ardor, dolor o pesadez.",
+      "Por eso la idea no es solo sentir alivio, sino acompañar esa capa protectora, hacer más ligera la digestión y bajar la tensión que aumenta la molestia. Comer despacio, en porciones pequeñas y sin acostarte enseguida ayuda mucho.",
+    ],
     science: [
       ["jengibre", "estudios clínicos han observado que ayuda a que el estómago se vacíe a mejor ritmo."],
       ["linaza", "al mojarse suelta mucílago, un gel natural que recubre y suaviza."],
@@ -124,6 +145,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu colitis o intestino irritable",
     why: "El intestino y el sistema nervioso están conectados, por eso los nervios se sienten en el vientre. Esta combinación junta fibra suave que regula el tránsito, apoyo para tu flora e ingredientes que ayudan a relajarte.",
+    more: [
+      "Tu intestino tiene millones de neuronas y platica todo el tiempo con el cerebro. Cuando hay estrés o algo que no te cae bien, se mueve de más o de menos y se vuelve muy sensible: aparecen los gases, la inflamación, el dolor, y la diarrea o el estreñimiento.",
+      "Por eso conviene atender el vientre y los nervios al mismo tiempo: fibra suave para dar ritmo, apoyo a las bacterias buenas y calma para el sistema nervioso. Anotar qué comes cuando te inflamas ayuda a encontrar tus detonantes.",
+    ],
     science: [
       ["linaza", "su fibra soluble suele tolerarse mejor en el intestino irritable que la fibra áspera del salvado."],
       ["probiótico Lactobacillus rhamnosus", "es de las bacterias buenas más estudiadas para la salud digestiva."],
@@ -143,6 +168,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu estreñimiento",
     why: "Para ir al baño con facilidad necesitas volumen, agua y movimiento. La fibra da volumen y retiene agua, la inulina alimenta a tu flora y el magnesio ayuda a que el intestino se relaje y se mueva.",
+    more: [
+      "Cuando los residuos pasan demasiado tiempo en el colon, pierden agua, se endurecen y cuesta más trabajo sacarlos. Suele deberse a poca fibra, poca agua, poco movimiento o a aguantarse las ganas, y por eso también hay inflamación y pesadez.",
+      "Por eso la combinación busca un efecto suave y diario, distinto al de un laxante que irrita: dar volumen, retener agua y alimentar a las bacterias que ayudan al tránsito. Subir la fibra poco a poco evita los gases.",
+    ],
     science: [
       ["ciruela", "contiene fibra y sorbitol, que atrae agua; en un ensayo clínico funcionó mejor que la fibra de psyllium."],
       ["magnesio", "en forma de citrato atrae agua al intestino y suaviza la evacuación."],
@@ -162,6 +191,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu descanso",
     why: "Para dormir bien, tu cuerpo necesita bajar el ritmo y producir melatonina a tiempo. Esta combinación aporta la materia prima de esa hormona y plantas relajantes que ayudan a soltar la tensión del día.",
+    more: [
+      "El sueño empieza horas antes de acostarte. Al caer la tarde, el cortisol, que te mantiene alerta, debe bajar para que suba la melatonina. Si llegas a la cama con estrés, pantallas o café encima, ese cambio se retrasa: das vueltas, te despiertas en la madrugada o amaneces sin energía.",
+      "Por eso se trabaja en dos partes: darle al cuerpo lo que necesita para producir su propia melatonina y ayudar a que músculos y mente se suelten. Una hora fija para dormir y luz baja en la noche refuerzan el efecto.",
+    ],
     science: [
       ["L-triptófano", "tu cuerpo lo convierte primero en serotonina y después en melatonina, la hormona del sueño."],
       ["ashwagandha", "ensayos clínicos con su extracto han observado mejoras modestas en la calidad del sueño."],
@@ -181,6 +214,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu ansiedad, estrés y ánimo",
     why: "Cuando el estrés se queda mucho tiempo, el cuerpo vive en alerta y eso afecta el sueño y el ánimo. Esta combinación reúne plantas adaptógenas y aminoácidos que ayudan a volver a la calma.",
+    more: [
+      "La alarma del estrés sirve para reaccionar ante un peligro, pero si no se apaga, el cortisol se queda alto. Entonces el corazón se acelera, los músculos se tensan, duermes peor y al día siguiente todo pesa más. Es un círculo que se alimenta solo, y no es falta de carácter.",
+      "Por eso la idea es romperlo por varios lados: ayudar a que el cuerpo responda mejor al estrés, dar materia prima para los mensajeros de la calma y favorecer el descanso. Respirar lento unos minutos y moverte a diario suman, igual que hablarlo con alguien.",
+    ],
     science: [
       ["L-teanina", "es un aminoácido del té; en estudios aumenta las ondas alfa del cerebro, ligadas a una calma despierta."],
       ["ashwagandha", "ensayos clínicos de unas 8 semanas observaron menos estrés percibido y menos cortisol."],
@@ -201,6 +238,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tus articulaciones",
     why: "Tus articulaciones se apoyan en el cartílago, en el líquido que las lubrica y en una inflamación bien controlada. Esta combinación aporta la materia prima del tejido y extractos que ayudan a moverte con más comodidad.",
+    more: [
+      "El cartílago es el cojín entre tus huesos. Casi no recibe sangre, así que se renueva muy despacio, y con la edad, el peso o los esfuerzos repetidos se adelgaza. El roce enciende la inflamación, y de ahí vienen el dolor, la rigidez al despertar y los tronidos.",
+      "Por eso conviene cuidar tres cosas a la vez: el tejido, el líquido que lo amortigua y la inflamación. El colágeno y el cartílago piden paciencia: suele valorarse a los dos o tres meses, junto con ejercicio suave que fortalezca los músculos que protegen la articulación.",
+    ],
     science: [
       ["curcumina", "ensayos clínicos en personas con desgaste de rodilla han observado menos molestia."],
       ["ácido hialurónico", "forma parte del líquido natural que lubrica tus articulaciones."],
@@ -222,6 +263,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu hígado",
     why: "Tu hígado procesa las grasas y neutraliza lo que el cuerpo no necesita, y para eso gasta muchos antioxidantes. Estos productos aportan ingredientes que participan en ese trabajo.",
+    more: [
+      "El hígado hace cientos de tareas: filtra la sangre, produce bilis, guarda energía y maneja las grasas. Cuando recibe más azúcar, grasa o alcohol del que puede procesar, empieza a guardar grasa dentro de sus células, casi siempre sin dar síntomas.",
+      "Por eso conviene aligerarle el trabajo y cuidar sus reservas antioxidantes. Lo que más se nota en el hígado son los hábitos: bajar un poco de peso si hace falta, menos bebidas azucaradas y nada de alcohol. Los productos acompañan ese esfuerzo.",
+    ],
     science: [
       ["glutatión", "es el principal antioxidante que tu hígado produce y utiliza."],
       ["alcachofa", "su cinarina estimula la producción de bilis, necesaria para digerir las grasas."],
@@ -238,6 +283,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tus defensas",
     why: "Tus defensas se renuevan todos los días y necesitan nutrientes para hacerlo. Esta combinación junta anticuerpos naturales del calostro, hongos con betaglucanos, y vitaminas y minerales que las células de defensa usan.",
+    more: [
+      "Cada día tu cuerpo fabrica miles de millones de células de defensa, y gran parte de ellas vive en el intestino. Si duermes poco, comes mal o vives con estrés, se producen menos y responden más lento; por eso hay temporadas en las que te enfermas de todo.",
+      "La meta no es acelerar tus defensas, sino que respondan bien y a tiempo. Para eso se cuida la barrera del intestino, se aportan los nutrientes que gastan y se acompaña a las células que reconocen a los intrusos. Dormir de 7 a 8 horas vale tanto como cualquier vitamina.",
+    ],
     science: [
       ["calostro caprino y bovino", "es la primera leche, naturalmente rica en inmunoglobulinas, es decir, anticuerpos."],
       ["vitamina D", "casi todas las células de defensa tienen receptores para ella."],
@@ -257,7 +306,11 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu memoria y salud cerebral",
-    why: "El cerebro usa cerca de una quinta parte de tu energía. Por eso esta combinación acompaña la energía de las células, las protege de la oxidación y apoya la atención con calma.",
+    why: "El cerebro usa cerca de una quinta parte de tu energía. Esta combinación acompaña la energía de las células, las protege de la oxidación y apoya la atención con calma.",
+    more: [
+      "Las neuronas gastan mucha energía y casi no tienen reservas, así que resienten pronto la falta de sueño, la mala circulación y la oxidación. Con los años producen menos energía y se comunican más lento; de ahí los olvidos y la dificultad para concentrarse.",
+      "Por eso se acompaña al cerebro desde varios puntos: energía para las células, protección antioxidante y apoyo para la atención. Suman mucho caminar, dormir bien, convivir y aprender cosas nuevas. Cuando hay un diagnóstico, esto es un complemento del seguimiento médico.",
+    ],
     science: [
       ["melena de león", "en un ensayo pequeño con adultos mayores con olvidos leves, mejoró pruebas de memoria mientras la tomaron."],
       ["mononucleótido de nicotinamida", "es precursor del NAD+, una molécula de energía que disminuye con la edad."],
@@ -276,6 +329,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu menopausia",
     why: "En esta etapa bajan los estrógenos, y eso se nota en el calor repentino, el sueño, el ánimo y los huesos. Esta combinación reúne compuestos vegetales, plantas que dan calma y nutrientes para tus huesos.",
+    more: [
+      "Los estrógenos influyen en casi todo el cuerpo: regulan la temperatura, el sueño, el ánimo, la piel y la fuerza de los huesos. Al bajar, el termostato del cerebro se vuelve muy sensible y por eso llegan los bochornos, muchas veces de noche, y con ellos el mal dormir y la irritabilidad.",
+      "Por eso conviene acompañar todo a la vez y no solo el calor: suavizar el cambio hormonal, dormir mejor y cuidar los huesos, que en estos años pierden densidad más rápido. Los compuestos vegetales trabajan poco a poco, durante semanas.",
+    ],
     science: [
       ["isoflavonas de soya", "varios estudios analizados en conjunto observaron bochornos menos frecuentes."],
       ["vitamina D", "ayuda a absorber el calcio que necesitan tus huesos."],
@@ -295,6 +352,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu ciclo y ovarios",
     why: "El ciclo está muy ligado a cómo usa el cuerpo la insulina y a la inflamación. Esta combinación acompaña ese equilibrio y aporta ingredientes que ayudan a sentirte mejor durante el periodo.",
+    more: [
+      "Las hormonas del ciclo trabajan en equipo con la insulina. Cuando esta sube mucho, los ovarios pueden producir más hormonas masculinas, y eso se nota en ciclos irregulares, acné, antojos o cambios de peso. El cólico, en cambio, viene de sustancias que aprietan el útero.",
+      "Por eso se trabaja en ambos frentes: ayudar a que el azúcar se mantenga estable y dar confort en los días difíciles. El ciclo necesita tiempo para responder, así que lo justo es valorarlo después de unos tres periodos.",
+    ],
     science: [
       ["inositol", "se ha estudiado en ovario poliquístico por su relación con la insulina y la ovulación; la evidencia sigue creciendo."],
       ["jengibre", "ensayos clínicos han observado alivio en los cólicos menstruales."],
@@ -313,6 +374,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu próstata",
     why: "La próstata es un tejido que concentra zinc y es sensible a la oxidación. Esta combinación aporta justo esos nutrientes, junto con vegetales y antioxidantes.",
+    more: [
+      "Con la edad y los cambios hormonales, la próstata suele crecer. Como rodea el conducto de la orina, al crecer lo aprieta: el chorro se vuelve débil, te levantas en la noche o sientes que no terminas de vaciar. Es muy común después de los 50.",
+      "Por eso se busca darle los nutrientes que concentra de forma natural y protegerla de la oxidación. Tomar menos líquidos, café y alcohol por la noche también ayuda. La revisión anual sigue siendo lo más importante, porque los síntomas no dicen por sí solos qué hay detrás.",
+    ],
     science: [
       ["zinc", "la próstata es uno de los tejidos del cuerpo que más zinc concentra."],
       ["licopeno", "es el pigmento rojo del jitomate y se acumula de forma natural en la próstata."],
@@ -331,6 +396,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu función eréctil y fertilidad",
     why: "La respuesta sexual depende sobre todo de una buena circulación, y el estrés y el cansancio influyen mucho. Esta combinación apoya el flujo sanguíneo, tu energía y la calma.",
+    more: [
+      "Una erección es, sobre todo, un asunto de circulación: el deseo envía una señal, se libera óxido nítrico, los vasos se abren y entra la sangre. Si los vasos están rígidos, hay cansancio o la mente está en alerta, esa señal llega débil. En la fertilidad pesan además los nutrientes y la oxidación, porque un espermatozoide tarda cerca de tres meses en formarse.",
+      "Por eso la combinación cuida el flujo de sangre, los nutrientes de la función masculina y el estrés. Dormir bien, moverte y no fumar potencian el resultado. Si es algo frecuente, vale la pena revisar el corazón y el azúcar, porque a veces es su primer aviso.",
+    ],
     science: [
       ["L-citrulina", "el cuerpo la convierte en L-arginina, con la que produce el óxido nítrico que abre los vasos."],
       ["maca negra", "estudios pequeños han observado más deseo sexual con maca."],
@@ -350,6 +419,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tus dolores de cabeza y migraña",
     why: "Muchos dolores de cabeza aparecen con tensión, mal sueño o cuando a las células les falta energía. Esta combinación acompaña justo esos puntos.",
+    more: [
+      "En la migraña el cerebro es más sensible de lo normal: cambios de sueño, estrés, ayunos, hormonas o ciertos alimentos encienden los nervios que rodean los vasos, y llega el dolor con náusea o molestia a la luz. En el dolor por tensión, son los músculos de cuello y cabeza los que se aprietan.",
+      "Por eso la idea es hacer al cuerpo menos sensible a esos detonantes: energía para las células, músculos sueltos y mejor descanso. Es un apoyo de todos los días, no para quitar el dolor en el momento. Un registro de tus dolores ayuda a encontrar el patrón.",
+    ],
     science: [
       ["magnesio", "es de los nutrientes más estudiados en migraña; quienes la padecen suelen tener niveles más bajos."],
       ["coenzima Q10", "ensayos pequeños han observado menos días de migraña al tomarla a diario."],
@@ -369,6 +442,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu anemia",
     why: "Para formar glóbulos rojos, tu cuerpo necesita hierro, proteína, ácido fólico y vitamina B12, y además absorberlos bien. Esta combinación reúne esas piezas.",
+    more: [
+      "Los glóbulos rojos llevan oxígeno a todo el cuerpo y viven unos 120 días, así que hay que fabricarlos sin parar. Si falta hierro, B12 o ácido fólico, salen pocos o muy pequeños, llega menos oxígeno y aparecen el cansancio, la palidez, el frío o la falta de aire al subir escaleras.",
+      "Por eso no basta con sumar hierro: hacen falta también las vitaminas que ayudan a formar la sangre y las que mejoran la absorción. Rellenar las reservas toma meses. Y lo más importante es saber por qué bajó, porque eso define el tratamiento.",
+    ],
     science: [
       ["hierro", "es el centro de la hemoglobina, la proteína que lleva el oxígeno en la sangre."],
       ["vitamina C", "multiplica la absorción del hierro de origen vegetal cuando se toman juntos."],
@@ -387,6 +464,10 @@ export const CONDITIONS: Condition[] = [
   {
     name: "tu tiroides",
     why: "La tiroides marca el ritmo con el que tus células gastan energía; cuando va lenta, aparece el cansancio. Este producto acompaña la energía celular mientras sigues tu tratamiento.",
+    more: [
+      "Las hormonas de la tiroides son como el acelerador del cuerpo. Cuando son pocas, todo va más lento: hay cansancio, frío, piel seca, estreñimiento o aumento de peso. Eso se corrige con el tratamiento y la dosis que indica tu médico, y ningún suplemento la sustituye.",
+      "Lo que sí se puede acompañar es la energía de tus células y su protección antioxidante mientras el tratamiento hace su parte. Por eso solo te sugiero esta opción: otros ingredientes pueden cambiar tus hormonas o la absorción del medicamento.",
+    ],
     science: [
       ["coenzima Q10", "es una pieza de las mitocondrias, donde tus células producen energía."],
       ["resveratrol", "es un antioxidante natural de la uva."],
@@ -485,7 +566,7 @@ function sexIn(t: string): "male" | "female" | null {
 }
 
 export type Product = { id: string; name: string; publicPrice: number; distributorPrice: number };
-export type PlanItem = Item & { name: string; price: string };
+export type PlanItem = Item & { name: string; price: string; details: string[] };
 export type Guide =
   | { kind: "urgent" | "review"; say: string; enforce: boolean; direct: boolean; names: string[] }
   | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean; why: string[]; science: [string, string][]; follow: Follow };
@@ -520,7 +601,10 @@ export function conditionGuide(latest: string, asked: string, products: Product[
       const p = x && known.get(x.id);
       if (!p || items.length >= PLAN_SIZE || excluded.has(x.id) || items.some((s) => s.id === x.id)) continue;
       if (INCOMPATIBLE_PAIRS.some((pair) => pair.includes(x.id) && items.some((s) => s.id !== x.id && pair.includes(s.id)))) continue;
-      items.push({ ...x, name: p.name, price: `$${p.publicPrice} público, $${p.distributorPrice} miembro` });
+      // Un ingrediente que ya se explicó en otro producto de la lista no repite el mismo texto.
+      const seen = new Set(items.flatMap((s) => s.ingredients));
+      const details = x.ingredients.map((ing) => (seen.has(ing) ? "también viene aquí y refuerza lo que ya te expliqué arriba." : detailOf(ing, t.name)));
+      items.push({ ...x, details, name: p.name, price: `$${p.publicPrice} público, $${p.distributorPrice} miembro` });
     }
   }
   // Dos o tres datos, solo de ingredientes que sí aparecen en la lista; con varios padecimientos, alternados.
@@ -531,7 +615,7 @@ export function conditionGuide(latest: string, asked: string, products: Product[
     if (f && science.length < 3 && !science.some(([ing]) => ing === f[0])) science.push(f);
   }
   return {
-    kind: "plan", told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, why: topics.slice(0, 2).map((t) => t.why), science, follow: topics[0].follow, care: topics.flatMap((t) => t.care ?? []),
+    kind: "plan", told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, why: topics.length > 1 ? topics.slice(0, 2).flatMap((t) => [t.more[0], t.why]) : [...topics[0].more, topics[0].why], science, follow: topics[0].follow, care: topics.flatMap((t) => t.care ?? []),
     // «Tomo metformina», en respuesta a la pregunta de Winnie, vuelve a mostrar la lista ya ajustada.
     enforce: (inLatest.length > 0 || /^(si,? )?(tambien )?tomo\b/.test(now)) && items.length > 0 && !namesProduct && !AVOID_FORMAT.test(now),
   };
@@ -557,7 +641,7 @@ export function guideText(g: Guide): string {
 }
 
 /** Lista por padecimiento lista para pintarse: siempre el mismo orden y sin párrafos largos. */
-export type Sheet = { intro: string; why: string[]; science: { name: string; fact: string }[]; items: { id: string; name: string; ingredients: string[]; how: string; price: string | null }[]; price: string | null; note: string; ask: string; options: string[]; medication: boolean };
+export type Sheet = { intro: string; why: string[]; science: { name: string; fact: string }[]; items: { id: string; name: string; ingredients: string[]; details: string[]; how: string; price: string | null }[]; price: string | null; note: string; ask: string; options: string[]; medication: boolean };
 export function sheetOf(g: Guide): Sheet | null {
   if (g.kind !== "plan") return null;
   const n = g.items.length;
@@ -569,14 +653,15 @@ export function sheetOf(g: Guide): Sheet | null {
       : `Para apoyar ${list(g.topics)}, con lo que me cuentas te recomiendo solo ${list(g.items.map((i) => i.name))}. Los demás no me parecen adecuados en tu caso.`,
     why: g.why,
     science: g.science.map(([name, fact]) => ({ name: `${name[0].toUpperCase()}${name.slice(1)}`, fact })),
-    items: g.items.map((i) => ({ id: i.id, name: i.name, ingredients: i.ingredients, how: `${i.how[0].toUpperCase()}${i.how.slice(1)}.`, price: i.price === common ? null : i.price })),
+    items: g.items.map((i) => ({ id: i.id, name: i.name, ingredients: i.ingredients, details: i.details, how: `${i.how[0].toUpperCase()}${i.how.slice(1)}.`, price: i.price === common ? null : i.price })),
     price: common ?? null,
     note: [...g.care, COLLAGEN_NOTE(g.items), "Acompañan tu tratamiento, no lo reemplazan; coméntalo con tu médico."].filter(Boolean).join(" "),
     ask: g.follow.ask, options: g.follow.options, medication: !g.told,
   };
 }
 
-/** La misma respuesta en texto: es lo que se guarda en la conversación y lo que lee el modelo después. */
+/** La misma respuesta en texto: es lo que se guarda en la conversación y lo que lee el modelo después. Sin el detalle de cada
+ * ingrediente, para no pasar del límite de 4000 caracteres por mensaje del chat público. */
 export function composedAnswer(g: Guide): string {
   if (g.kind !== "plan") return g.say;
   const s = sheetOf(g)!;
