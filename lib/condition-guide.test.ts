@@ -106,7 +106,7 @@ test("las respuestas fijas no pasan por el modelo y las demás sí", () => {
 test("cada padecimiento explica el porqué, da ciencia de sus ingredientes y pregunta, y contestarla no repite la lista", () => {
   const names = new RegExp(catalog.map((p) => p.name.replace("+", "\\+")).join("|"));
   for (const c of CONDITIONS) {
-    const text = [c.why, ...c.more, ...c.benefits, ...c.science.map(([, f]) => f)].join(" ");
+    const text = [c.why, ...c.more, ...c.benefits, ...c.tips, ...c.science.map(([, f]) => f)].join(" ");
     assert.ok(c.why.length < 280 && !names.test(text), c.name);
     assert.doesNotMatch(text, /\bcuran?\b|previen|\btratar?\b|garantiz|@/i);
     // Cada dato habla de un ingrediente que está en la lista de ese padecimiento.
@@ -164,4 +164,15 @@ test("cierra con beneficios posibles, después de los productos y antes de la pr
   const text = composedAnswer(plan("tengo diabetes"));
   const at = text.indexOf("Beneficios que podrías notar");
   assert.ok(at > text.indexOf("Neuro CHAI: ") && at < text.indexOf("¿En qué momento"));
+});
+
+test("da consejos concretos de hábitos después de los beneficios", () => {
+  for (const c of CONDITIONS) {
+    assert.equal(c.tips.length, 3, c.name);
+    for (const t of c.tips) assert.ok(t.length <= 110 && t.endsWith("."), t);
+  }
+  assert.equal(sheetOf(plan("tengo diabetes e insomnio"))!.tips.length, 4);
+  const text = composedAnswer(plan("tengo diabetes"));
+  const at = text.indexOf("Consejos para tu día a día");
+  assert.ok(at > text.indexOf("Beneficios que podrías notar") && at < text.indexOf("¿En qué momento"));
 });

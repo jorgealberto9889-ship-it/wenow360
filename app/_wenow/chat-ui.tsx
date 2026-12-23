@@ -96,7 +96,7 @@ function ProductList({ rows, price, ...actions }: { rows: Row[]; price?: string 
   );
 }
 
-// Respuesta por padecimiento: resumen con el porqué y la ciencia, lista de productos, beneficios y siguiente paso, siempre en ese orden.
+// Respuesta por padecimiento: resumen con el porqué y la ciencia, lista de productos, beneficios, consejos y siguiente paso, siempre en ese orden.
 function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { sheet: Sheet; products: ChatProduct[]; last?: boolean; onDraft?: (t: string) => void } & Actions) {
   const rows = sheet.items.flatMap((i) => {
     const product = products.find((p) => p.id === i.id);
@@ -128,6 +128,19 @@ function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { she
             ))}
           </ul>
           <p className="mt-2 text-[12px] leading-[1.45] text-[var(--muted)]">{sheet.benefitsNote}</p>
+        </div>
+      )}
+      {sheet.tips.length > 0 && (
+        <div className="rounded-2xl bg-white px-4 py-3.5 ring-1 ring-[var(--line)]">
+          <p className="text-[14px] font-extrabold text-[var(--navy)]">Consejos para tu día a día</p>
+          <ol className="mt-2 space-y-2 text-[13px] leading-[1.45] text-[#4a4547]">
+            {sheet.tips.map((t, i) => (
+              <li key={t} className="flex gap-2.5">
+                <span aria-hidden className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#fbeef4] text-[11px] font-extrabold text-[var(--blue)]">{i + 1}</span>
+                {t}
+              </li>
+            ))}
+          </ol>
         </div>
       )}
       <p className="px-1 text-[11px] leading-[1.45] text-[#8a8587]">{sheet.note}</p>

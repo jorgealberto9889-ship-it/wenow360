@@ -58,5 +58,6 @@ Revisión del 23 de diciembre de 2026. Textos en `lib/condition-guide.ts` (resum
 
 - Funciones generales del cuerpo (cómo actúan la insulina, los glóbulos rojos, el óxido nítrico, el zinc, la vitamina B12, etc.) y los párrafos de «qué pasa en tu cuerpo».
 - La lista «Beneficios que podrías notar» de cada padecimiento (`benefits` en `lib/condition-guide.ts`): son beneficios generales de bienestar, redactados sin fuente propia.
+- La lista «Consejos para tu día a día» (`tips` en `lib/condition-guide.ts`): son recomendaciones generales de hábitos, redactadas sin fuente propia.
 - Usos tradicionales: toronjil, cardamomo, borojó, shatavari, semilla de papaya, amalaki, mangostán, goji, açaí, chaga, cordyceps, ganoderma, piña, apio, terpenos.
 - Glutatión, calostro y lactoferrina: los estudios existen, con resultados mixtos ([glutatión](https://pubmed.ncbi.nlm.nih.gov/21875351/), [calostro](https://pmc.ncbi.nlm.nih.gov/articles/PMC4960812), [lactoferrina](https://pmc.ncbi.nlm.nih.gov/articles/PMC9526865)). Los textos describen su función, no un resultado.

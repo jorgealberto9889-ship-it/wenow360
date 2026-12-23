@@ -16,7 +16,7 @@ type Item = { id: string; ingredients: [string, string, string]; how: string };
 // generales, sin citar autores ni cifras de efecto) y `follow` es la pregunta con la que sigue la conversación. No nombran productos: la
 // lista cambia según lo que cuente la persona.
 type Follow = { ask: string; options: string[] };
-type Condition = { name: string; why: string; more: [string, string]; science: [ingredient: string, fact: string][]; benefits: string[]; follow: Follow; match: RegExp; pool: Item[]; care?: string };
+type Condition = { name: string; why: string; more: [string, string]; science: [ingredient: string, fact: string][]; benefits: string[]; tips: string[]; follow: Follow; match: RegExp; pool: Item[]; care?: string };
 const item = (id: string, ingredients: Item["ingredients"], how: string): Item => ({ id, ingredients, how });
 
 export const CONDITIONS: Condition[] = [
@@ -34,6 +34,11 @@ export const CONDITIONS: Condition[] = [
       ["magnesio", "participa en cientos de reacciones del cuerpo, varias ligadas al uso de la glucosa."],
     ],
     benefits: ["Más saciedad después de comer y menos antojos", "Energía más pareja durante el día", "Una digestión más regular, gracias a la fibra", "Más antioxidantes para cuidar tus células"],
+    tips: [
+      "Empieza la comida por las verduras y la proteína, y deja el pan o la tortilla al final.",
+      "Cambia refrescos y jugos por agua natural.",
+      "Revisa tus pies todos los días y atiende cualquier herida a tiempo.",
+    ],
     follow: { ask: "¿En qué momento notas más el problema?", options: ["En ayunas", "Después de comer", "No lo sé"] },
     match: /diabet|resistencia a la insulina|\binsulina\b|metformin|(glucosa|glucemia|azucar) (alta|elevada|descontrolada|en (la )?sangre)|(sube|alta|elevada) (mucho )?(el |la )?(azucar|glucosa)/,
     pool: [
@@ -60,6 +65,11 @@ export const CONDITIONS: Condition[] = [
       ["coenzima Q10", "se concentra en el corazón, uno de los órganos que más energía gasta."],
     ],
     benefits: ["Más apoyo para tu circulación y tu corazón", "Menos tensión en el cuerpo al final del día", "Más fibra y grasas buenas en tu alimentación", "Más antioxidantes para cuidar tus vasos"],
+    tips: [
+      "Mide tu presión sentándote 5 minutos antes, y anota el resultado.",
+      "Revisa las etiquetas: embutidos, sopas instantáneas y botanas traen mucha sal.",
+      "Limita el alcohol y evita fumar.",
+    ],
     follow: { ask: "¿Qué crees que influye más en tu caso?", options: ["El estrés", "La alimentación", "No lo sé"] },
     match: /hipertens|presion (muy )?(alta|arterial|elevada)|(sube|alta|elevada) (mucho )?la presion|losartan/,
     pool: [
@@ -86,6 +96,11 @@ export const CONDITIONS: Condition[] = [
       ["fibra de avena", "sus betaglucanos ayudan a bajar el colesterol cuando se consumen unos 3 gramos al día, un efecto que reconoce la autoridad europea de alimentos."],
     ],
     benefits: ["Más fibra diaria, que acompaña el manejo de las grasas", "Una digestión más ligera y regular", "Más antioxidantes para cuidar tu corazón", "Más saciedad para ordenar tus comidas"],
+    tips: [
+      "Cambia manteca y frituras por aguacate, nueces o aceite de oliva.",
+      "Come pescado dos veces por semana y frijoles o lentejas seguido.",
+      "Muévete al menos 150 minutos a la semana, aunque sea caminando.",
+    ],
     follow: { ask: "¿Cómo es tu alimentación?", options: ["Como mucha grasa", "Como balanceado", "Casi no como fibra"] },
     match: /colesterol|triglicerid|grasas? en (la )?sangre|higado graso y colesterol/,
     pool: [
@@ -112,6 +127,11 @@ export const CONDITIONS: Condition[] = [
       ["nopal", "su fibra soluble forma un gel con el agua y ayuda a sentir saciedad."],
     ],
     benefits: ["Más saciedad y menos antojo entre comidas", "Más energía para moverte", "Apoyo para conservar tu músculo", "Una digestión más regular"],
+    tips: [
+      "Llena la mitad de tu plato con verduras.",
+      "Incluye proteína en cada comida, también en el desayuno.",
+      "Haz ejercicios de fuerza dos veces por semana y duerme de 7 a 9 horas.",
+    ],
     follow: { ask: "¿Qué se te hace más difícil?", options: ["Controlar el antojo", "Hacer ejercicio", "Cenar ligero"] },
     match: /obes|sobrepeso/,
     pool: [
@@ -136,6 +156,11 @@ export const CONDITIONS: Condition[] = [
       ["lactoferrina", "es una proteína de la leche que captura el hierro que algunas bacterias necesitan para crecer."],
     ],
     benefits: ["Una sensación más suave en el estómago", "Una digestión más ligera después de comer", "Más calma cuando los nervios se van al estómago", "Nutrientes que acompañan a tus tejidos"],
+    tips: [
+      "Cena al menos 3 horas antes de acostarte.",
+      "Evita tomar analgésicos por tu cuenta, porque algunos irritan el estómago.",
+      "Si dura más de dos semanas, pregunta por la prueba de Helicobacter pylori.",
+    ],
     follow: { ask: "¿Cuándo te molesta más?", options: ["Con el estómago vacío", "Al terminar de comer", "Por la noche"] },
     match: /gastritis|acidez|reflujo|ulcera (gastrica|en el estomago)|agruras/,
     pool: [
@@ -160,6 +185,11 @@ export const CONDITIONS: Condition[] = [
       ["toronjil", "se usa desde hace siglos como digestivo y calmante."],
     ],
     benefits: ["Un tránsito más regular", "Menos sensación de vientre inflado", "Más calma en los días de tensión", "Apoyo para tu flora intestinal"],
+    tips: [
+      "Come a tus horas y mastica con calma.",
+      "Prueba reducir por unos días el alimento que sospechas y observa cómo te sientes.",
+      "Si hay sangre, fiebre o bajas de peso sin querer, acude a consulta.",
+    ],
     follow: { ask: "¿Qué suele provocarte la molestia?", options: ["El estrés", "Algunos alimentos", "No lo sé"] },
     match: /colitis|(colon|intestino) irritable|colon inflamado/,
     pool: [
@@ -184,6 +214,11 @@ export const CONDITIONS: Condition[] = [
       ["inulina de agave", "es un prebiótico: alimenta a las bifidobacterias, bacterias buenas del intestino."],
     ],
     benefits: ["Ir al baño con más regularidad y menos esfuerzo", "Sentir el vientre más ligero", "Apoyo para tu flora intestinal", "Un hábito diario de fibra fácil de mantener"],
+    tips: [
+      "Ve al baño a la misma hora, de preferencia después de desayunar.",
+      "Sube los pies a un banquito: la postura ayuda a evacuar.",
+      "Camina a diario y no te aguantes las ganas.",
+    ],
     follow: { ask: "¿Cuánta agua tomas al día?", options: ["Menos de 1 litro", "De 1 a 2 litros", "Más de 2 litros"] },
     match: /estren/,
     pool: [
@@ -208,6 +243,11 @@ export const CONDITIONS: Condition[] = [
       ["magnesio", "ayuda a que músculos y nervios pasen al modo de descanso."],
     ],
     benefits: ["Llegar a la cama con más calma", "Apoyo para un sueño más reparador", "Despertar con más energía", "Mejor ánimo y concentración al día siguiente"],
+    tips: [
+      "Evita el café y los energéticos después del mediodía.",
+      "Deja las pantallas una hora antes y mantén el cuarto fresco y oscuro.",
+      "Si a los 20 minutos no te duermes, levántate y haz algo tranquilo hasta que llegue el sueño.",
+    ],
     follow: { ask: "¿Qué te pasa más seguido?", options: ["Tardo en dormirme", "Despierto en la noche", "Amanezco con cansancio"] },
     match: /insomni|(no puedo|no logro|me cuesta) (dormir|conciliar)|duermo (muy )?mal|no duermo|trastorno del sueno/,
     pool: [
@@ -233,6 +273,11 @@ export const CONDITIONS: Condition[] = [
       ["magnesio", "interviene en la regulación de la respuesta al estrés."],
     ],
     benefits: ["Más sensación de calma durante el día", "Apoyo para descansar mejor", "Más claridad para concentrarte", "Un ánimo más estable"],
+    tips: [
+      "Prueba inhalar en 4 segundos y exhalar en 6, durante 5 minutos.",
+      "Sal a caminar con luz de día, de preferencia por la mañana.",
+      "Baja el café y el alcohol, que pueden aumentar la inquietud.",
+    ],
     follow: { ask: "¿Cuándo lo sientes más?", options: ["Durante el día", "Por la noche", "Todo el tiempo"] },
     match: /ansiedad|ansios|depres|ataques? de panico|estres (cronico|severo)|(mucho|demasiado) estres/,
     pool: [
@@ -258,6 +303,11 @@ export const CONDITIONS: Condition[] = [
       ["jengibre", "sus gingeroles se han estudiado por su efecto sobre la inflamación."],
     ],
     benefits: ["Más comodidad al moverte", "Menos rigidez al empezar el día", "Nutrientes para tus tendones y cartílagos", "Mejor recuperación después de la actividad"],
+    tips: [
+      "Elige ejercicio de bajo impacto: nadar, bicicleta o caminar en plano.",
+      "Fortalece piernas y glúteos, que descargan a las rodillas.",
+      "Usa calor para la rigidez y frío cuando haya hinchazón.",
+    ],
     follow: { ask: "¿Cuándo te molesta más?", options: ["Al despertar", "Al moverme", "Al final del día"] },
     match: /artritis|artrosis|osteoartr|reuma|dolor(es)? (articular|de articulaciones|en las articulaciones|de rodillas?)|duelen? (mucho )?(la |las |mis )?(rodillas?|articulaciones|manos)|desgaste (de|del) cartilago/,
     pool: [
@@ -283,6 +333,11 @@ export const CONDITIONS: Condition[] = [
       ["L-cisteína", "es la pieza que el cuerpo usa para fabricar su propio glutatión."],
     ],
     benefits: ["Una digestión más ligera de las grasas", "Más apoyo antioxidante", "Un buen complemento para tus cambios de alimentación", "Más energía para sostener tus hábitos"],
+    tips: [
+      "Evita el alcohol por completo mientras lo revisan.",
+      "Cambia bebidas azucaradas por agua o café sin azúcar.",
+      "No tomes medicamentos ni hierbas por tu cuenta sin avisar a tu médico.",
+    ],
     follow: { ask: "¿Ya te revisó un médico?", options: ["Sí, tengo estudios", "Todavía no"] },
     match: /higado|hepat|cirros/,
     pool: [
@@ -305,6 +360,11 @@ export const CONDITIONS: Condition[] = [
       ["shiitake", "en un estudio con 52 adultos sanos, comerlo a diario durante 4 semanas mejoró marcadores de las defensas."],
     ],
     benefits: ["Nutrientes que tus defensas usan todos los días", "Más apoyo antioxidante", "Más energía en temporadas pesadas", "Mejor cuidado de tu intestino, clave para tus defensas"],
+    tips: [
+      "Mantén tus vacunas al día.",
+      "Lávate las manos con frecuencia y ventila tus espacios.",
+      "Come frutas y verduras de varios colores todos los días.",
+    ],
     follow: { ask: "¿Cómo has dormido últimamente?", options: ["Duermo bien", "Duermo poco", "Es muy variable"] },
     match: /infecciones (frecuentes|recurrentes|repetidas)|(me enfermo|enfermarme) (mucho|seguido|a cada rato|de todo)|(defensas|inmunidad) (muy )?baj/,
     pool: [
@@ -329,6 +389,11 @@ export const CONDITIONS: Condition[] = [
       ["L-teanina", "junto con la cafeína se ha estudiado por mejorar la atención."],
     ],
     benefits: ["Más claridad y atención en tus actividades", "Más calma mental", "Energía más pareja durante el día", "Más antioxidantes para cuidar tus células"],
+    tips: [
+      "Camina 30 minutos casi todos los días.",
+      "Cuida la presión, el azúcar y la audición: también influyen en la memoria.",
+      "Usa agenda, listas y rutinas fijas para apoyarte.",
+    ],
     follow: { ask: "¿Para quién lo buscas?", options: ["Para mí", "Para un familiar"] },
     match: /alzheimer|parkinson|demencia|neurodegenerativ|perdida de (la )?memoria/,
     pool: [
@@ -353,6 +418,11 @@ export const CONDITIONS: Condition[] = [
       ["magnesio", "forma parte de la estructura de los huesos y apoya el descanso."],
     ],
     benefits: ["Más comodidad en esta etapa", "Apoyo para descansar mejor", "Un ánimo más estable", "Nutrientes para cuidar tus huesos"],
+    tips: [
+      "Vístete por capas y mantén fresco el cuarto para dormir.",
+      "Observa si el picante, el alcohol o el café disparan el calor.",
+      "Haz ejercicios de fuerza y pregunta por una densitometría de hueso.",
+    ],
     follow: { ask: "¿Qué te molesta más?", options: ["El calor repentino", "El mal dormir", "Los cambios de humor"] },
     match: /menopaus|bochorno|sofoco|climaterio/,
     pool: [
@@ -376,6 +446,11 @@ export const CONDITIONS: Condition[] = [
       ["magnesio", "ayuda a relajar los músculos, incluido el del útero."],
     ],
     benefits: ["Más comodidad en los días del periodo", "Menos antojos y energía más pareja", "Un ánimo más estable durante el mes", "Más fibra y nutrientes para tu equilibrio"],
+    tips: [
+      "Lleva un registro de tu ciclo y tus síntomas.",
+      "Usa calor en el vientre durante los cólicos.",
+      "Prefiere cereales integrales y haz ejercicio regular, que ayuda con la insulina.",
+    ],
     follow: { ask: "¿Qué te gustaría atender primero?", options: ["El dolor", "La regularidad", "Los antojos"] },
     match: /\bsop\b|ovarios? poliquistic|colicos? menstrual|(regla|menstruacion|periodo) (muy )?(doloros|irregular)|sindrome premenstrual/,
     pool: [
@@ -399,6 +474,11 @@ export const CONDITIONS: Condition[] = [
       ["semilla de calabaza", "los estudios dan resultados mixtos, con mejoras pequeñas en las molestias para orinar."],
     ],
     benefits: ["Nutrientes que este tejido usa de forma natural", "Más apoyo antioxidante", "Más comodidad en tu día a día", "Un hábito de cuidado que acompaña tu revisión anual"],
+    tips: [
+      "Reduce los líquidos dos horas antes de dormir.",
+      "Ve al baño sin prisa y, al terminar, espera un momento e intenta de nuevo.",
+      "Consulta antes de tomar antigripales: algunos dificultan orinar.",
+    ],
     follow: { ask: "¿Ya te hiciste tu revisión anual?", options: ["Sí", "Todavía no"] },
     match: /prostat/,
     pool: [
@@ -423,6 +503,11 @@ export const CONDITIONS: Condition[] = [
       ["ashwagandha", "estudios pequeños han observado mejoras en la calidad del semen."],
     ],
     benefits: ["Más apoyo para tu circulación", "Más energía y vitalidad", "Menos tensión, que también influye en la intimidad", "Nutrientes importantes para la salud masculina"],
+    tips: [
+      "Haz ejercicio que acelere el corazón, como caminar rápido, casi todos los días.",
+      "Evita fumar y modera el alcohol.",
+      "Si buscas embarazo, evita jacuzzis y la laptop sobre las piernas.",
+    ],
     follow: { ask: "¿Qué crees que influye más?", options: ["El estrés", "El cansancio", "No lo sé"] },
     match: /disfuncion erectil|erecc|impotencia|infertilidad masculina|esperma/,
     pool: [
@@ -446,6 +531,11 @@ export const CONDITIONS: Condition[] = [
       ["jengibre", "se estudia como apoyo para la náusea de la migraña; para el dolor, la evidencia todavía es incierta."],
     ],
     benefits: ["Menos tensión en cuello y hombros", "Apoyo para descansar mejor", "Energía más pareja durante el día", "Más calma en temporadas de estrés"],
+    tips: [
+      "Come y duerme a las mismas horas, también en fin de semana.",
+      "Toma agua durante el día y no te saltes comidas.",
+      "Si usas analgésicos más de 2 días por semana, consúltalo: el exceso puede causar más dolor.",
+    ],
     follow: { ask: "¿Qué suele provocarlos?", options: ["El estrés", "Dormir mal", "Algunos alimentos"] },
     match: /migran|jaqueca|dolor(es)? de cabeza/,
     pool: [
@@ -470,6 +560,11 @@ export const CONDITIONS: Condition[] = [
       ["vitamina B12", "sin ella y sin ácido fólico, los glóbulos rojos no maduran bien."],
     ],
     benefits: ["Nutrientes para formar tu sangre", "Apoyo para recuperar tu energía poco a poco", "Mejor aprovechamiento del hierro de tus alimentos", "Más proteína y vitaminas en tu día"],
+    tips: [
+      "Combina frijoles, lentejas o espinaca con limón, guayaba o naranja.",
+      "Incluye carne magra, huevo o pescado si los consumes.",
+      "No tomes hierro por tu cuenta: primero confirma con un análisis qué te falta.",
+    ],
     follow: { ask: "¿Ya sabes qué la causa?", options: ["Sí, tengo estudios", "Todavía no"] },
     match: /anemi|hierro bajo|falta de hierro/,
     pool: [
@@ -492,6 +587,11 @@ export const CONDITIONS: Condition[] = [
       ["resveratrol", "es un antioxidante natural de la uva."],
     ],
     benefits: ["Apoyo para la energía de tus células", "Más antioxidantes en tu día", "Un complemento sencillo para tus buenos hábitos"],
+    tips: [
+      "Toma tu medicamento en ayunas y siempre a la misma hora, como te lo indicaron.",
+      "Hazte tus análisis de control en las fechas que te toquen.",
+      "Evita suplementos con yodo o biotina sin avisar a tu médico.",
+    ],
     follow: { ask: "¿Qué notas más?", options: ["Cansancio", "Cambios de peso", "Frío"] },
     match: /tiroid/,
     pool: [item("resnad", ["coenzima Q10", "resveratrol", "curcumina"], "apoyan la energía celular, útil cuando hay cansancio")],
@@ -589,7 +689,7 @@ export type Product = { id: string; name: string; publicPrice: number; distribut
 export type PlanItem = Item & { name: string; price: string; details: string[] };
 export type Guide =
   | { kind: "urgent" | "review"; say: string; enforce: boolean; direct: boolean; names: string[] }
-  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean; why: string[]; science: [string, string][]; benefits: string[]; follow: Follow };
+  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean; why: string[]; science: [string, string][]; benefits: string[]; tips: string[]; follow: Follow };
 
 const AVOID_FORMAT = /\bhabitos?\b|\bdieta\b|que (puedo|debo) comer|ejercicios?\b|receta|que es (la|el|un|una)\b|sintomas?\b|\bcura(n|r|rme)?\b|(dejar|suspender|cambiar)[^.?!]{0,20}(medic|pastilla|tratamiento|insulina|metformin)/;
 
@@ -637,7 +737,9 @@ export function conditionGuide(latest: string, asked: string, products: Product[
   // Los beneficios se alternan entre los padecimientos; siempre como posibilidad (`BENEFITS_NOTE`).
   const benefits = [...new Set([0, 1, 2, 3].flatMap((i) => topics.flatMap((t) => t.benefits[i] ?? [])))].slice(0, topics.length > 1 ? 5 : 4);
   return {
-    kind: "plan", benefits, told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, why: topics.length > 1 ? topics.slice(0, 2).flatMap((t) => [t.more[0], t.why]) : [...topics[0].more, topics[0].why], science, follow: topics[0].follow, care: topics.flatMap((t) => t.care ?? []),
+    kind: "plan", benefits,
+    // Con varios padecimientos, dos consejos de cada uno de los dos primeros.
+    tips: topics.length > 1 ? topics.slice(0, 2).flatMap((t) => t.tips.slice(0, 2)) : topics[0].tips, told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, why: topics.length > 1 ? topics.slice(0, 2).flatMap((t) => [t.more[0], t.why]) : [...topics[0].more, topics[0].why], science, follow: topics[0].follow, care: topics.flatMap((t) => t.care ?? []),
     // «Tomo metformina», en respuesta a la pregunta de Winnie, vuelve a mostrar la lista ya ajustada.
     enforce: (inLatest.length > 0 || /^(si,? )?(tambien )?tomo\b/.test(now)) && items.length > 0 && !namesProduct && !AVOID_FORMAT.test(now),
   };
@@ -665,7 +767,7 @@ export function guideText(g: Guide): string {
 const BENEFITS_NOTE = "Se notan poco a poco y con constancia, y cambian de una persona a otra.";
 
 /** Lista por padecimiento lista para pintarse: siempre el mismo orden y sin párrafos largos. */
-export type Sheet = { intro: string; why: string[]; science: { name: string; fact: string }[]; items: { id: string; name: string; ingredients: string[]; details: string[]; how: string; price: string | null }[]; price: string | null; benefits: string[]; benefitsNote: string; note: string; ask: string; options: string[]; medication: boolean };
+export type Sheet = { intro: string; why: string[]; science: { name: string; fact: string }[]; items: { id: string; name: string; ingredients: string[]; details: string[]; how: string; price: string | null }[]; price: string | null; benefits: string[]; benefitsNote: string; tips: string[]; note: string; ask: string; options: string[]; medication: boolean };
 export function sheetOf(g: Guide): Sheet | null {
   if (g.kind !== "plan") return null;
   const n = g.items.length;
@@ -679,7 +781,7 @@ export function sheetOf(g: Guide): Sheet | null {
     science: g.science.map(([name, fact]) => ({ name: `${name[0].toUpperCase()}${name.slice(1)}`, fact })),
     items: g.items.map((i) => ({ id: i.id, name: i.name, ingredients: i.ingredients, details: i.details, how: `${i.how[0].toUpperCase()}${i.how.slice(1)}.`, price: i.price === common ? null : i.price })),
     price: common ?? null,
-    benefits: g.benefits, benefitsNote: BENEFITS_NOTE,
+    benefits: g.benefits, benefitsNote: BENEFITS_NOTE, tips: g.tips,
     note: [...g.care, COLLAGEN_NOTE(g.items), "Acompañan tu tratamiento, no lo reemplazan; coméntalo con tu médico."].filter(Boolean).join(" "),
     ask: g.follow.ask, options: g.follow.options, medication: !g.told,
   };
@@ -697,6 +799,7 @@ export function composedAnswer(g: Guide): string {
     ...s.items.map((i) => `${i.name}: ${list(i.ingredients)}. ${i.how}`),
     `Precio${s.items.length > 1 ? " de cada uno" : ""}: ${s.price}.${s.items.filter((i) => i.price).map((i) => ` ${i.name}: ${i.price}.`).join("")}`,
     `Beneficios que podrías notar:\n${s.benefits.map((b) => `${b}.`).join("\n")}\n${s.benefitsNote}`,
+    `Consejos para tu día a día:\n${s.tips.join("\n")}`,
     s.note,
     s.ask,
   ].join("\n\n");
