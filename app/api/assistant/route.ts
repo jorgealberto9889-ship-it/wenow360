@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { askedText, askGemini, assistantEnabled, history, MAX_MESSAGE_CHARS, MAX_QUESTIONS, questionsAsked, systemPrompt } from "@/lib/assistant";
+import { askedText, askGemini, assistantEnabled, guideFor, history, MAX_MESSAGE_CHARS, MAX_QUESTIONS, questionsAsked, systemPrompt } from "@/lib/assistant";
+import { checkedAnswer } from "@/lib/condition-guide";
 import { verifyResultToken } from "@/lib/result-link";
 import { loadSavedResult } from "@/lib/saved-result";
 import { reportFailure, reportSuccess } from "@/lib/service-health";
@@ -30,7 +31,10 @@ export async function POST(request: Request) {
 
   const turns = [...(await history(assessmentId)), { role: "user" as const, content: parsed.data.message }];
   try {
-    const answer = await askGemini(await systemPrompt(data.saved, data.name, data.distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns)), turns, "winnie_resultado");
+    // Si la evaluación no sugirió productos por seguridad, Winnie tampoco los lista.
+    const guide = data.saved.result.stopped ? null : await guideFor(turns);
+    const system = await systemPrompt(data.saved, data.name, data.distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
+    const answer = checkedAnswer(await askGemini(system, turns, "winnie_resultado"), guide);
     after(() => reportSuccess("winnie"));
     await db.insert(schema.assistantMessages).values({ assessmentId, role: "user", content: parsed.data.message });
     const [saved] = await db

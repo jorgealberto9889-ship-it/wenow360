@@ -13,13 +13,13 @@ const PROTEIN: CommitteeSheet = {
     "rendimiento deportivo", "regulación del azúcar en sangre", "reduce marcadores de inflamación", "saciedad temprana y control de peso", "reduce grasas en sangre",
     "fortalece los huesos", "fortalece el sistema inmunológico", "reparación de tejidos y cicatrización", "energía para el cerebro",
   ],
-  ingredients: ["proteína de suero de leche", "aminoácidos esenciales (leucina, lisina, valina, isoleucina, triptófano)", "fibra de avena", "fibra de soya", "goma guar", "cromo", "calcio", "vitamina D", "zinc"],
+  ingredients: ["proteína de suero de leche", "hierro", "vitamina B12", "aminoácidos esenciales (leucina, lisina, valina, isoleucina, triptófano)", "fibra de avena", "fibra de soya", "goma guar", "cromo", "calcio", "vitamina D", "zinc"],
 };
 
 export const COMMITTEE: Record<string, CommitteeSheet> = {
   transfactor: {
     benefits: ["antioxidante", "regula el sistema inmunológico y la actividad de las células NK", "estimula huesos, músculos, nervios y cartílagos", "mantiene los niveles de glucosa", "ánimo, claridad y agudeza mental", "cicatrización de heridas", "antienvejecimiento", "masa muscular sana", "salud de la próstata", "cuida el corazón", "neuroprotector", "apoyo en anemias", "función del hígado y los pulmones", "apoya la presión arterial", "función eréctil"],
-    ingredients: ["calostro caprino y bovino", "lactoferrina", "yema de huevo", "superóxido dismutasa", "glutatión", "L-arginina", "tirosina", "astaxantina", "hierro", "zinc", "ácido fólico", "vitamina B12"],
+    ingredients: ["calostro caprino y bovino", "lactoferrina", "L-cisteína", "yema de huevo", "superóxido dismutasa", "glutatión", "L-arginina", "tirosina", "astaxantina", "hierro", "zinc", "ácido fólico", "vitamina B12"],
   },
   resnad: {
     benefits: ["antienvejecimiento de la piel", "aprovechamiento de precursores de NAD", "función renal", "concentración y longevidad", "energía celular", "función cardiovascular", "función metabólica", "potente antioxidante", "reduce el envejecimiento celular y el acortamiento de telómeros", "neuroprotector", "circulación", "función de la tiroides"],
@@ -39,7 +39,7 @@ export const COMMITTEE: Record<string, CommitteeSheet> = {
   },
   "green-plus": {
     benefits: ["diurético y eliminación de toxinas", "digestión, estreñimiento, flora intestinal y prebiótico", "potente antioxidante", "sistema inmunológico", "salud cardiovascular", "molestias menstruales", "protección ocular", "reduce grasas, colesterol LDL y triglicéridos, y apoya el colesterol HDL", "antiinflamatorio", "dolor articular y artritis", "neuroprotector", "saciedad y control de peso", "estado de ánimo", "regula la glucosa", "regula la presión arterial", "energía sostenida", "piel y cabello", "deportistas y recuperación de la fatiga", "apoyo en anemia", "protege el hígado", "gastritis", "salud ósea", "equilibrio hormonal en la menopausia", "cicatrización"],
-    ingredients: ["nopal", "chía", "linaza", "ciruela", "espirulina", "clorela", "clorofila", "perejil", "apio", "piña", "noni", "goji", "brócoli", "espinaca", "hierba de cebada", "té verde"],
+    ingredients: ["nopal", "chía", "linaza", "ciruela", "espirulina", "clorela", "clorofila", "perejil", "apio", "piña", "noni", "goji", "brócoli", "espinaca", "hierba de cebada", "té verde", "vitamina C"],
   },
   "nutriday-brown": PROTEIN,
   "nutriday-red": PROTEIN,
@@ -53,7 +53,7 @@ export const COMMITTEE: Record<string, CommitteeSheet> = {
   },
   antiox: {
     benefits: ["antibacteriano, antiviral y antifúngico", "aumenta las defensas", "sistema nervioso y salud cerebral", "metabolismo del hígado", "antiinflamatorio y antialérgico", "envejecimiento celular", "función muscular", "apoyo en hipertensión", "disminuye grasas y colesterol", "saciedad y control de peso", "digestión", "salud cardiovascular", "piel", "salud ocular", "energía y vitalidad", "regulación del azúcar en sangre", "potencial afrodisíaco"],
-    ingredients: ["mangostán", "noni", "goji", "açaí", "amalaki", "borojó", "semilla de uva", "licopeno", "betacaroteno", "L-arginina", "té verde"],
+    ingredients: ["mangostán", "noni", "goji", "açaí", "amalaki", "borojó", "semilla de uva", "licopeno", "betacaroteno", "L-arginina", "té verde", "vitamina C", "ácido fólico", "vitamina B12"],
   },
   "collagen-woman": {
     benefits: ["piel, cabello, uñas, tendones, ligamentos y huesos", "función hormonal, síndrome premenstrual y ovario poliquístico", "síntomas de la menopausia (sofocos, sudoración, insomnio, cambios de ánimo)", "salud ósea", "flora intestinal", "tracto urinario", "sistema inmunológico y salud pulmonar", "fertilidad, libido y función sexual", "salud ocular", "rendimiento físico y energía", "cicatrización", "concentración y memoria", "salud cardiovascular", "control de la glucosa en sangre", "relajación y calidad del sueño", "antiinflamatorio"],

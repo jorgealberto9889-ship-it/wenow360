@@ -1,0 +1,396 @@
+// Respuesta de Winnie cuando preguntan por un padecimiento: 4 productos y, de cada uno, 3 ingredientes y cómo apoyan ahí.
+// La selección y las exclusiones se deciden aquí, por código; el modelo solo redacta, y `checkedAnswer` revisa lo que escribió.
+//
+// Fuentes: fichas del comité médico (lib/committee.ts; los ingredientes de ENDO salen de su ficha técnica) y la «Guía de
+// recomendaciones» del catálogo (p. 17). Donde la guía choca con las exclusiones de la evaluación mandan las exclusiones:
+// RegeneREX lleva café (hipertensión, gastritis) y PureBody no va con enfermedad digestiva. Los padecimientos de `REVIEW`
+// no reciben lista aunque la guía los incluya (cáncer, lupus, epilepsia).
+import { INCOMPATIBLE_PAIRS } from "./engine/pairs";
+
+export const PLAN_SIZE = 4;
+export const ENDO_INGREDIENTS = ["cannabidiol", "terpenos", "flavonoides"];
+
+type Item = { id: string; ingredients: [string, string, string]; how: string };
+type Condition = { name: string; match: RegExp; pool: Item[]; care?: string };
+const item = (id: string, ingredients: Item["ingredients"], how: string): Item => ({ id, ingredients, how });
+
+export const CONDITIONS: Condition[] = [
+  {
+    name: "tu control del azúcar", match: /diabet|resistencia a la insulina|\binsulina\b|metformin|(glucosa|glucemia|azucar) (alta|elevada|descontrolada|en (la )?sangre)|(sube|alta|elevada) (mucho )?(el |la )?(azucar|glucosa)/,
+    pool: [
+      item("green-plus", ["nopal", "chía", "linaza"], "su fibra hace más lenta la absorción del azúcar de los alimentos"),
+      item("nk-plus", ["morera blanca", "maitake", "té verde"], "apoyan el manejo de los carbohidratos y aportan antioxidantes"),
+      item("resnad", ["ácido alfa lipoico", "resveratrol", "coenzima Q10"], "apoyan la energía de las células y las protegen de la oxidación que acompaña al azúcar elevado"),
+      item("neuro-chai", ["canela", "inulina de agave", "magnesio"], "acompañan el metabolismo de la glucosa, y la inulina suma fibra"),
+      item("nutriday-red", ["proteína de suero de leche", "fibra de avena", "cromo"], "dan saciedad y apoyan un metabolismo normal de la glucosa"),
+      item("transfactor", ["calostro caprino y bovino", "glutatión", "zinc"], "apoyan las defensas y la protección antioxidante"),
+    ],
+    care: "Sigue con tu medicamento y mide tu glucosa al empezar, porque los efectos se pueden sumar y bajarla de más.",
+  },
+  {
+    name: "tu presión arterial", match: /hipertens|presion (muy )?(alta|arterial|elevada)|(sube|alta|elevada) (mucho )?la presion|losartan/,
+    pool: [
+      item("antiox", ["semilla de uva", "L-arginina", "licopeno"], "apoyan la circulación y la flexibilidad de los vasos sanguíneos"),
+      item("green-plus", ["apio", "linaza", "chía"], "aportan fibra y grasas buenas que acompañan la salud del corazón"),
+      item("neuro-chai", ["magnesio", "GABA", "L-teanina"], "favorecen la relajación, útil cuando el estrés influye en tu presión"),
+      item("purebody", ["hoja de tejocote", "alcachofa", "calcio"], "acompañan la circulación y el manejo de las grasas"),
+      item("resnad", ["coenzima Q10", "resveratrol", "curcumina"], "apoyan la energía del corazón y la salud de los vasos"),
+      item("collagen-man", ["L-arginina", "L-citrulina", "coenzima Q10"], "favorecen el óxido nítrico, que ayuda a relajar los vasos"),
+    ],
+    care: "Sigue con tu medicamento y vigila tu presión al empezar, porque los efectos se pueden sumar.",
+  },
+  {
+    name: "tu colesterol y triglicéridos", match: /colesterol|triglicerid|grasas? en (la )?sangre|higado graso y colesterol/,
+    pool: [
+      item("green-plus", ["chía", "linaza", "nopal"], "su fibra atrapa parte de las grasas en la digestión y aporta omega 3 vegetal"),
+      item("purebody", ["alcachofa", "hoja de tejocote", "mango africano"], "apoyan la digestión de las grasas y la salud del corazón"),
+      item("antiox", ["semilla de uva", "amalaki", "té verde"], "sus antioxidantes ayudan a proteger las grasas de la sangre de la oxidación"),
+      item("nk-plus", ["shiitake", "maitake", "té verde"], "sus fibras y antioxidantes acompañan el manejo del colesterol"),
+      item("nutriday-red", ["fibra de avena", "goma guar", "fibra de soya"], "su fibra soluble ayuda a mantener el colesterol en orden"),
+      item("neuro-chai", ["inulina de agave", "canela", "jengibre"], "apoyan la digestión y el metabolismo de las grasas"),
+    ],
+    care: "Si tomas medicamento para el colesterol, no lo suspendas.",
+  },
+  {
+    name: "tu peso", match: /obes|sobrepeso/,
+    pool: [
+      item("purebody", ["mango africano", "alcachofa", "L-carnitina"], "apoyan la saciedad y el uso de las grasas como energía"),
+      item("active-burn", ["café", "L-carnitina", "cetonas de frambuesa"], "dan energía y acompañan la quema de grasa cuando te mueves"),
+      item("green-plus", ["nopal", "chía", "linaza"], "su fibra te ayuda a sentir saciedad y a tener una digestión regular"),
+      item("nutriday-red", ["proteína de suero de leche", "fibra de avena", "goma guar"], "te llenan por más tiempo y cuidan tu músculo mientras bajas de peso"),
+      item("neuro-chai", ["magnesio", "L-triptófano", "inulina de agave"], "apoyan el descanso y la calma, que influyen en el apetito"),
+      item("nk-plus", ["té verde", "morera blanca", "ashwagandha"], "acompañan el metabolismo y el manejo del estrés"),
+    ],
+  },
+  {
+    name: "tu gastritis y acidez", match: /gastritis|acidez|reflujo|ulcera (gastrica|en el estomago)|agruras/,
+    pool: [
+      item("green-plus", ["linaza", "chía", "nopal"], "forman un gel suave que ayuda a proteger el estómago"),
+      item("neuro-chai", ["jengibre", "cardamomo", "toronjil"], "son digestivos tradicionales que ayudan a calmar el malestar y la tensión"),
+      item("transfactor", ["calostro caprino y bovino", "lactoferrina", "glutatión"], "acompañan la mucosa digestiva y las defensas"),
+      item("antiox", ["mangostán", "goji", "semilla de uva"], "aportan antioxidantes que acompañan a los tejidos irritados"),
+      item("collagen-woman", ["colágeno tipo I y III", "probiótico Lactobacillus rhamnosus", "magnesio"], "acompañan los tejidos y la flora intestinal"),
+    ],
+    care: "Empieza con poca cantidad y suspéndelo si notas más ardor; AntiOX lleva ingredientes ácidos y es mejor con alimentos.",
+  },
+  {
+    name: "tu colitis o intestino irritable", match: /colitis|(colon|intestino) irritable|colon inflamado/,
+    pool: [
+      item("green-plus", ["linaza", "chía", "nopal"], "su fibra suave ayuda a regular el tránsito y nutre la flora"),
+      item("neuro-chai", ["jengibre", "toronjil", "magnesio"], "ayudan a relajar y a bajar la tensión que suele inflamar el colon"),
+      item("collagen-woman", ["probiótico Lactobacillus rhamnosus", "colágeno tipo I y III", "magnesio"], "acompañan la flora y los tejidos del intestino"),
+      item("transfactor", ["calostro caprino y bovino", "lactoferrina", "glutatión"], "apoyan las defensas del intestino"),
+      item("regenerex", ["curcumina", "ganoderma", "canela"], "aportan antioxidantes que apoyan la respuesta normal a la inflamación"),
+    ],
+    care: "Empieza con poca cantidad: la fibra puede dar gases los primeros días.",
+  },
+  {
+    name: "tu estreñimiento", match: /estren/,
+    pool: [
+      item("green-plus", ["ciruela", "linaza", "chía"], "su fibra da volumen y ayuda a que el intestino se mueva"),
+      item("purebody", ["alcachofa", "semilla de papaya", "mango africano"], "apoyan la digestión y el tránsito"),
+      item("neuro-chai", ["inulina de agave", "magnesio", "jengibre"], "nutren la flora y ayudan a relajar el intestino"),
+      item("nutriday-red", ["fibra de avena", "goma guar", "fibra de soya"], "suman fibra a tu día de forma sencilla"),
+      item("collagen-woman", ["probiótico Lactobacillus rhamnosus", "magnesio", "colágeno marino"], "acompañan la flora intestinal"),
+    ],
+    care: "Toma suficiente agua, porque la fibra sin agua puede empeorar el estreñimiento.",
+  },
+  {
+    name: "tu descanso", match: /insomni|(no puedo|no logro|me cuesta) (dormir|conciliar)|duermo (muy )?mal|no duermo|trastorno del sueno/,
+    pool: [
+      item("neuro-chai", ["L-triptófano", "magnesio", "valeriana"], "apoyan la melatonina natural y relajan el cuerpo antes de dormir"),
+      item("nk-plus", ["valeriana", "GABA", "ashwagandha"], "ayudan a bajar la tensión y a conciliar el sueño"),
+      item("collagen-woman", ["magnesio", "inositol", "shatavari"], "acompañan la relajación y el equilibrio hormonal, que influyen en el descanso"),
+      item("collagen-man", ["magnesio", "ginseng coreano", "coenzima Q10"], "acompañan la relajación muscular y la recuperación"),
+      item("endo", ["cannabidiol", "terpenos", "flavonoides"], "favorecen la sensación de calma al final del día"),
+    ],
+    care: "No combines Neuro CHAI y NK+ entre sí ni con pastillas para dormir, porque se suma la somnolencia; evita manejar después.",
+  },
+  {
+    name: "tu ansiedad, estrés y ánimo", match: /ansiedad|ansios|depres|ataques? de panico|estres (cronico|severo)|(mucho|demasiado) estres/,
+    pool: [
+      item("neuro-chai", ["ashwagandha", "L-teanina", "toronjil"], "ayudan a manejar el estrés y dan calma sin apagarte"),
+      item("nk-plus", ["GABA", "L-triptófano", "valeriana"], "favorecen la relajación y el buen ánimo"),
+      item("collagen-woman", ["inositol", "magnesio", "shatavari"], "acompañan el equilibrio emocional y hormonal"),
+      item("collagen-man", ["magnesio", "ginseng coreano", "maca negra"], "acompañan la energía y la respuesta al estrés"),
+      item("endo", ["cannabidiol", "terpenos", "flavonoides"], "favorecen la sensación de calma"),
+    ],
+    care: "No dejes tu tratamiento, y apóyate en un profesional de salud mental si el malestar dura más de dos semanas o te cuesta tu día a día.",
+  },
+  {
+    name: "tus articulaciones", match: /artritis|artrosis|osteoartr|reuma|dolor(es)? (articular|de articulaciones|en las articulaciones|de rodillas?)|duelen? (mucho )?(la |las |mis )?(rodillas?|articulaciones|manos)|desgaste (de|del) cartilago/,
+    pool: [
+      item("collagen-woman", ["colágeno tipo I y III", "ácido hialurónico", "magnesio"], "dan soporte a articulaciones, tendones y músculos"),
+      item("collagen-man", ["colágeno tipo I y II", "ácido hialurónico", "curcumina"], "dan soporte al cartílago y apoyan la comodidad al moverte"),
+      item("regenerex", ["curcumina", "resveratrol", "cordyceps"], "apoyan la respuesta normal a la inflamación y la recuperación"),
+      item("green-plus", ["piña", "linaza", "espirulina"], "aportan compuestos que acompañan la comodidad articular"),
+      item("resnad", ["curcumina", "piperina", "resveratrol"], "la piperina ayuda a aprovechar mejor la curcumina"),
+      item("neuro-chai", ["jengibre", "magnesio", "canela"], "acompañan la relajación muscular y el confort"),
+    ],
+    care: "Si tomas anticoagulantes o antiinflamatorios a diario, avísame, porque la curcumina puede interactuar.",
+  },
+  {
+    name: "tu hígado", match: /higado|hepat|cirros/,
+    pool: [
+      item("purebody", ["alcachofa", "vitamina C", "L-carnitina"], "la alcachofa acompaña la digestión de las grasas y la vitamina C aporta antioxidantes"),
+      item("transfactor", ["glutatión", "L-cisteína", "lactoferrina"], "el glutatión y la L-cisteína participan en la protección antioxidante del hígado"),
+    ],
+    care: "Con el hígado enfermo o graso, revísalo antes con quien lleva tu caso.",
+  },
+  {
+    name: "tus defensas", match: /infecciones (frecuentes|recurrentes|repetidas)|(me enfermo|enfermarme) (mucho|seguido|a cada rato|de todo)|(defensas|inmunidad) (muy )?baj/,
+    pool: [
+      item("transfactor", ["calostro caprino y bovino", "lactoferrina", "zinc"], "aportan inmunoglobulinas y nutrientes que apoyan tus defensas"),
+      item("nk-plus", ["shiitake", "maitake", "vitamina D"], "sus betaglucanos y la vitamina D apoyan la respuesta inmune"),
+      item("antiox", ["amalaki", "goji", "vitamina C"], "aportan vitamina C y antioxidantes"),
+      item("regenerex", ["chaga", "cordyceps", "espirulina"], "acompañan la energía y las defensas"),
+      item("green-plus", ["espirulina", "clorela", "brócoli"], "suman micronutrientes que tus defensas necesitan"),
+    ],
+    care: "Si te enfermas muy seguido, vale la pena un estudio para saber por qué.",
+  },
+  {
+    name: "tu memoria y salud cerebral", match: /alzheimer|parkinson|demencia|neurodegenerativ|perdida de (la )?memoria/,
+    pool: [
+      item("neuro-chai", ["melena de león", "L-teanina", "magnesio"], "acompañan la atención, la memoria y la calma"),
+      item("resnad", ["mononucleótido de nicotinamida", "resveratrol", "coenzima Q10"], "apoyan la energía de las células, también las del cerebro"),
+      item("active-burn", ["melena de león", "café", "cocoa"], "apoyan la atención y el estado de alerta"),
+      item("antiox", ["semilla de uva", "açaí", "goji"], "aportan antioxidantes que ayudan a proteger a las células"),
+    ],
+    care: "Acompañan, sin reemplazar el tratamiento ni el seguimiento con neurología.",
+  },
+  {
+    name: "tu menopausia", match: /menopaus|bochorno|sofoco|climaterio/,
+    pool: [
+      item("collagen-woman", ["isoflavonas de soya", "shatavari", "magnesio"], "acompañan los bochornos, los cambios de ánimo y el descanso"),
+      item("neuro-chai", ["ashwagandha", "L-teanina", "magnesio"], "apoyan la calma y el sueño en esta etapa"),
+      item("green-plus", ["linaza", "chía", "espinaca"], "la linaza aporta lignanos vegetales y suma nutrientes para tus huesos"),
+      item("nk-plus", ["valeriana", "vitamina D", "ashwagandha"], "apoyan el descanso y la salud de tus huesos"),
+    ],
+    care: "Si tomas o tomaste tratamiento hormonal, o tuviste cáncer de mama, no uses Collagen Woman sin aprobación médica, por las isoflavonas.",
+  },
+  {
+    name: "tu ciclo y ovarios", match: /\bsop\b|ovarios? poliquistic|colicos? menstrual|(regla|menstruacion|periodo) (muy )?(doloros|irregular)|sindrome premenstrual/,
+    pool: [
+      item("collagen-woman", ["inositol", "magnesio", "shatavari"], "el inositol acompaña la función de los ovarios y el uso de la insulina"),
+      item("neuro-chai", ["canela", "magnesio", "jengibre"], "apoyan el metabolismo del azúcar y la comodidad durante el periodo"),
+      item("green-plus", ["linaza", "nopal", "espinaca"], "su fibra y nutrientes apoyan el equilibrio metabólico y hormonal"),
+      item("nk-plus", ["morera blanca", "vitamina D", "ashwagandha"], "acompañan el metabolismo del azúcar y el manejo del estrés"),
+    ],
+    care: "Si buscas embarazo, revísalo antes con tu ginecología.",
+  },
+  {
+    name: "tu próstata", match: /prostat/,
+    pool: [
+      item("collagen-man", ["semilla de calabaza", "licopeno", "zinc"], "son los nutrientes más ligados al cuidado de la próstata"),
+      item("antiox", ["licopeno", "semilla de uva", "té verde"], "aportan antioxidantes que acompañan a este tejido"),
+      item("transfactor", ["zinc", "glutatión", "astaxantina"], "aportan zinc y protección antioxidante"),
+      item("green-plus", ["brócoli", "linaza", "té verde"], "suman vegetales y fibra que acompañan la salud masculina"),
+    ],
+    care: "Si te cuesta orinar o hay sangre en la orina, acude primero con urología.",
+  },
+  {
+    name: "tu función eréctil y fertilidad", match: /disfuncion erectil|erecc|impotencia|infertilidad masculina|esperma/,
+    pool: [
+      item("collagen-man", ["L-arginina", "L-citrulina", "maca negra"], "favorecen el flujo sanguíneo y la libido"),
+      item("antiox", ["L-arginina", "borojó", "semilla de uva"], "apoyan la circulación y la vitalidad"),
+      item("transfactor", ["zinc", "L-arginina", "tirosina"], "aportan nutrientes ligados a la función masculina"),
+      item("neuro-chai", ["ashwagandha", "magnesio", "L-teanina"], "ayudan con el estrés, que influye mucho en la intimidad"),
+    ],
+    care: "Si tomas nitratos, sildenafil o medicamento para la presión, consúltalo antes, por la L-arginina.",
+  },
+  {
+    name: "tus dolores de cabeza y migraña", match: /migran|jaqueca|dolor(es)? de cabeza/,
+    pool: [
+      item("neuro-chai", ["magnesio", "jengibre", "L-teanina"], "apoyan la relajación y el confort cuando la tensión influye"),
+      item("collagen-man", ["magnesio", "coenzima Q10", "curcumina"], "apoyan la energía celular y la relajación muscular"),
+      item("collagen-woman", ["magnesio", "coenzima Q10", "resveratrol"], "apoyan la energía celular y el equilibrio hormonal"),
+      item("resnad", ["coenzima Q10", "ácido alfa lipoico", "resveratrol"], "acompañan la energía de las células"),
+      item("nk-plus", ["GABA", "L-triptófano", "vitamina D"], "favorecen la calma y el descanso"),
+    ],
+    care: "Un dolor de cabeza súbito, el peor de tu vida, o con fiebre o cambios en la vista o el habla, es para ir a urgencias.",
+  },
+  {
+    name: "tu anemia", match: /anemi|hierro bajo|falta de hierro/,
+    pool: [
+      item("green-plus", ["espirulina", "espinaca", "vitamina C"], "aportan hierro vegetal, y la vitamina C ayuda a absorberlo"),
+      item("transfactor", ["hierro", "ácido fólico", "vitamina B12"], "son nutrientes que tu cuerpo usa para formar glóbulos rojos"),
+      item("nutriday-red", ["proteína de suero de leche", "hierro", "vitamina B12"], "suman proteína y nutrientes para la sangre"),
+      item("antiox", ["vitamina C", "ácido fólico", "vitamina B12"], "acompañan la absorción del hierro y la formación de la sangre"),
+    ],
+    care: "Confirma con un análisis qué causa la anemia, y separa el café y el té de estos productos.",
+  },
+  {
+    name: "tu tiroides", match: /tiroid/,
+    pool: [item("resnad", ["coenzima Q10", "resveratrol", "curcumina"], "apoyan la energía celular, útil cuando hay cansancio")],
+    care: "Sigue con tu medicamento, sepáralo al menos 4 horas de cualquier suplemento y revísalo antes con endocrinología.",
+  },
+];
+
+// Situaciones en las que no se ofrecen productos: primero la atención médica. `urgent` va antes que todo.
+type Review = { kind: "urgent" | "review"; match: RegExp; say: string };
+export const REVIEW: Review[] = [
+  {
+    kind: "urgent",
+    match: /(dolor|duele|presion|opresion|punzada)[^.?!]{0,25} pecho|(falta|falta de|me falta el|sin) aire|no puedo respirar|dificultad para respirar|desmay|convulsionando|(vomit|evacu|heces|orin|toso|escup)[^.?!]{0,20}sangre|sangr[^.?!]{0,20}(mucho|no para|abundante)|hemorragia|suicid|matarme|quitarme la vida|quiero morir|hacerme dano|(herida|pie|dedo)[^.?!]{0,20}(negr|mal olor|huele mal)|gangren|(no siento|se me durmio|debilidad|paraliz)[^.?!]{0,25}(lado|medio cuerpo|brazo|cara)|(cara|boca) (caida|chueca|torcida)|\b(1[89]\d|2\d\d) ?(\/|sobre|con) ?\d{2,3}\b|(glucosa|azucar)[^.?!\d]{0,20}([3-9]\d\d)\b/,
+    say: "Lo que me cuentas necesita atención médica ahora mismo. Llama al 911 o ve a urgencias, y si puedes, que alguien te acompañe. Tu seguridad es lo primero; cuando te haya revisado un médico, aquí estaré para ayudarte con lo demás.",
+  },
+  {
+    kind: "review", match: /cancer|tumor|oncolog|quimio|radioterapia|metasta|leucemia|linfoma/,
+    say: "Lamento que estés pasando por esto. En este caso no te voy a sugerir productos: algunos ingredientes pueden interferir con el tratamiento contra el cáncer. Lo mejor es que cualquier suplemento lo apruebe antes el equipo de oncología. Si quieres, te ayudo a preparar las preguntas para esa consulta.",
+  },
+  {
+    kind: "review", match: /embaraz|lactancia|amamant|dando pecho/,
+    say: "Durante el embarazo y la lactancia no te sugiero productos sin que antes los apruebe tu médico. Puedes llevarle la lista de ingredientes a tu consulta. Mientras tanto, con gusto te ayudo con hábitos de descanso, alimentación e hidratación.",
+  },
+  {
+    kind: "review", match: /\b(mi|un|una) (bebe|nin[oa])\b|hij[oa] de (\d|1[0-7]) (anos|meses)|tengo 1[0-7] anos|menor de edad/,
+    say: "Nuestros productos están pensados para personas adultas, así que no te sugiero ninguno para un menor de edad. Lo mejor es que lo valore su pediatra. Si te sirve, te comparto ideas de hábitos que ayudan a toda la familia.",
+  },
+  {
+    kind: "review", match: /epileps|convulsi/,
+    say: "Con epilepsia o convulsiones prefiero no sugerirte productos por mi cuenta: varios ingredientes relajantes, estimulantes y el cannabidiol pueden cambiar el efecto del tratamiento. No suspendas tu medicamento y revisa cualquier suplemento con neurología. Si quieres, te digo qué ingredientes trae el producto que te interese para que lo consultes.",
+  },
+  {
+    kind: "review", match: /lupus|autoinmun|esclerosis|crohn|colitis ulcer|trasplant|inmunosupres/,
+    say: "En tu caso prefiero no sugerirte productos por mi cuenta: varios de los nuestros estimulan las defensas, y eso puede no convenir con una enfermedad autoinmune, un trasplante o su tratamiento. Revísalo antes con quien lleva tu caso. Si quieres, te digo qué ingredientes trae el producto que te interese para que lo consultes.",
+  },
+  {
+    kind: "review", match: /(insuficiencia|falla|dano|enfermedad|problemas?)( cronica)? (renal|de(l| los)? rinon(es)?|en (el|los) rinon(es)?|cardiac[ao]|del corazon)|dialisis|infarto|arritmia|marcapasos|trombo|coagulo|embolia|derrame cerebral/,
+    say: "Con una condición del corazón, los riñones o la coagulación prefiero no sugerirte productos por mi cuenta, porque algunos ingredientes pueden afectar tu tratamiento. Revísalo antes con tu especialista. Si quieres, te digo qué ingredientes trae el producto que te interese para que lo consultes.",
+  },
+];
+
+// Mismas exclusiones que la evaluación (lib/engine/engine.ts), leídas de lo que la persona escribe, más las interacciones de
+// los ingredientes relajantes (triptófano, valeriana) y de la ashwagandha o el yodo con la tiroides.
+export const EXCLUSIONS: [RegExp, string[]][] = [
+  [/hipertens|presion (muy )?(alta|arterial|elevada)|(sube|alta) (mucho )?la presion|losartan|corazon/, ["active-burn", "synergy", "regenerex"]],
+  [/rinon|renal/, ["green-plus", "antiox", "purebody", "nutriday-red", "nutriday-brown"]],
+  [/higado|hepat|cirros/, ["green-plus", "antiox", "regenerex", "resnad", "collagen-man", "endo", "neuro-chai", "nk-plus", "active-burn"]],
+  [/gastritis|acidez|reflujo|ulcera|agruras/, ["purebody", "active-burn", "regenerex", "synergy"]],
+  [/colitis|(colon|intestino) irritable|colon inflamado/, ["purebody"]],
+  [/artritis reumatoide|psoria/, ["transfactor"]],
+  [/anticoagul|warfarin|acenocumar|sintrom|clopidogrel|rivaroxaban|xarelto|apixaban|eliquis/, ["green-plus", "nutriday-red", "nutriday-brown", "antiox", "regenerex", "resnad", "collagen-man", "synergy", "endo"]],
+  [/(cirugia|operacion|me (van a )?operan?)/, ["regenerex", "resnad", "nk-plus", "synergy", "neuro-chai", "endo"]],
+  [/(tratamiento|terapia|reemplazo) hormonal|anticonceptiv|estrogeno|cancer de mama/, ["collagen-woman"]],
+  [/tiroid|eutirox/, ["neuro-chai", "nk-plus", "transfactor"]],
+  [/antidepresiv|ansiolitic|sertralina|fluoxetina|escitalopram|paroxetina|venlafaxina|clonazepam|alprazolam|diazepam|quetiapina|zolpidem|pastillas? para (dormir|la ansiedad|los nervios)/, ["neuro-chai", "nk-plus", "endo"]],
+  [/tom(o|a|ando|amos)\b[^.?!]{0,30}(medic|pastilla|tratamiento)|metformin|insulina|losartan|levotirox|eutirox|atorvastatin/, ["endo"]],
+  [/cafeina|taquicardia|palpitacion/, ["active-burn", "regenerex", "synergy", "nk-plus"]],
+  [/(alergi|intoleran)[^.?!]{0,25}(leche|lactosa|lacteo|huevo)/, ["nutriday-red", "nutriday-brown", "transfactor"]],
+  [/(alergi|intoleran)[^.?!]{0,25}soya/, ["collagen-woman", "nutriday-red", "nutriday-brown"]],
+  [/(alergi|intoleran)[^.?!]{0,25}(nuez|nueces|avellana)/, ["nutriday-brown"]],
+  [/celiac|gluten/, ["nutriday-red", "nutriday-brown"]],
+  [/vegan/, ["nutriday-red", "nutriday-brown", "transfactor", "collagen-woman", "collagen-man", "regenerex"]],
+  [/anorexia|bulimia|trastorno (de la conducta )?alimentari/, ["purebody", "active-burn", "synergy", "green-plus"]],
+];
+
+const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// «No tengo diabetes» o «no estoy embarazada» no cuentan como padecimiento.
+const NEGATED = /\b(no|ni|sin) (tengo |tomo |estoy |padezco |sufro )?(de |del |la |el |ningun |ninguna )?$/;
+function mentions(text: string, re: RegExp) {
+  for (const m of text.matchAll(new RegExp(re.source, "g"))) if (!NEGATED.test(text.slice(0, m.index))) return true;
+  return false;
+}
+
+function sexIn(t: string): "male" | "female" | null {
+  const male = /soy (un )?hombre|\b(esposo|marido|novio|papa|abuelo|hermano)\b|prostat|erecc|erectil|esperma/.test(t);
+  const female = /soy (una )?mujer|\b(esposa|novia|mama|abuela|hermana)\b|menopaus|bochorno|menstrua|ovario|\bsop\b/.test(t);
+  return male === female ? null : male ? "male" : "female";
+}
+
+export type Product = { id: string; name: string; publicPrice: number; distributorPrice: number };
+type PlanItem = Item & { name: string; price: string };
+export type Guide =
+  | { kind: "urgent" | "review"; say: string; enforce: boolean; names: string[] }
+  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean };
+
+const AVOID_FORMAT = /\bhabitos?\b|\bdieta\b|que (puedo|debo) comer|ejercicios?\b|receta|que es (la|el|un|una)\b|sintomas?\b|\bcura(n|r|rme)?\b|(dejar|suspender|cambiar)[^.?!]{0,20}(medic|pastilla|tratamiento|insulina|metformin)/;
+
+/** `latest` es el último mensaje; `asked`, los últimos de la persona: de ahí salen tema y exclusiones. */
+export function conditionGuide(latest: string, asked: string, products: Product[]): Guide | null {
+  const now = plain(latest);
+  const all = plain(`${asked} . ${latest}`);
+  const namesProduct = products.some((p) => now.includes(plain(p.name).replace(/\+$/, "")));
+
+  const review = REVIEW.find((r) => mentions(all, r.match));
+  if (review) return { kind: review.kind, say: review.say, enforce: !namesProduct || review.kind === "urgent", names: products.map((p) => p.name) };
+
+  const inLatest = CONDITIONS.filter((c) => mentions(now, c.match));
+  const topics = (inLatest.length ? inLatest : CONDITIONS.filter((c) => mentions(all, c.match))).slice(0, 3);
+  if (!topics.length) return null;
+
+  const excluded = new Set(EXCLUSIONS.filter(([re]) => mentions(all, re)).flatMap(([, ids]) => ids));
+  const sex = sexIn(all);
+  if (sex === "male") excluded.add("collagen-woman");
+  if (sex === "female") excluded.add("collagen-man");
+  const known = new Map(products.map((p) => [p.id, p]));
+
+  // Con varios padecimientos se alternan sus listas.
+  const items: PlanItem[] = [];
+  const longest = Math.max(...topics.map((t) => t.pool.length));
+  for (let i = 0; i < longest; i++) {
+    for (const t of topics) {
+      const x = t.pool[i];
+      const p = x && known.get(x.id);
+      if (!p || items.length >= PLAN_SIZE || excluded.has(x.id) || items.some((s) => s.id === x.id)) continue;
+      if (INCOMPATIBLE_PAIRS.some((pair) => pair.includes(x.id) && items.some((s) => s.id !== x.id && pair.includes(s.id)))) continue;
+      items.push({ ...x, name: p.name, price: `$${p.publicPrice} público, $${p.distributorPrice} miembro` });
+    }
+  }
+  return {
+    kind: "plan", topics: topics.map((t) => t.name), items, care: topics.flatMap((t) => t.care ?? []),
+    enforce: inLatest.length > 0 && items.length > 0 && !namesProduct && !AVOID_FORMAT.test(now),
+  };
+}
+
+const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : (xs[0] ?? ""));
+const COLLAGEN_NOTE = (items: PlanItem[]) =>
+  items.some((i) => i.id === "collagen-woman") ? "Collagen Woman es para mujer; si es para un hombre, dímelo y lo cambio." : items.some((i) => i.id === "collagen-man") ? "Collagen Man es para hombre; si es para una mujer, dímelo y lo cambio." : "";
+
+export function guideText(g: Guide): string {
+  if (g.kind !== "plan") {
+    return `SITUACIÓN DE CUIDADO (manda sobre todo lo demás): no recomiendes ni menciones productos por iniciativa propia en esta respuesta. Di con calidez y con tus palabras esto (si ya se lo dijiste, no lo repitas entero): ${g.say}\n\n`;
+  }
+  const few = g.items.length < PLAN_SIZE;
+  return [
+    `PADECIMIENTO QUE CONSULTA: ${list(g.topics)}. ${g.enforce ? `Responde con el FORMATO POR PADECIMIENTO usando exactamente ${few ? `estos ${g.items.length} productos` : "estos 4 productos"}, en este orden y con estos ingredientes (escribe sus nombres tal cual)` : "Si sugieres productos, elige de esta lista y usa estos ingredientes; contesta primero lo que preguntó"}:`,
+    ...g.items.map((i) => `- ${i.name} (${i.price}): ${list(i.ingredients)}; ${i.how}.`),
+    few ? `Son menos de 4 porque los demás no convienen con lo que cuenta la persona: dilo en una frase y no agregues otros.` : "",
+    COLLAGEN_NOTE(g.items) ? `Aclara: ${COLLAGEN_NOTE(g.items)}` : "",
+    g.care.length ? `Cuidado que debes mencionar: ${g.care.join(" ")}` : "",
+  ].filter(Boolean).join("\n") + "\n\n";
+}
+
+/** Respuesta armada solo con los datos, para cuando la del modelo no cumple. */
+export function composedAnswer(g: Guide): string {
+  if (g.kind !== "plan") return g.say;
+  const prices = [...new Set(g.items.map((i) => i.price))];
+  const n = g.items.length;
+  return [
+    n === PLAN_SIZE ? `Para apoyar ${list(g.topics)}, estos son los 4 productos que más se relacionan:` : `Para apoyar ${list(g.topics)}, con lo que me cuentas solo te sugiero ${n === 1 ? "un producto" : `${n} productos`}; los demás no me parecen adecuados en tu caso:`,
+    ...g.items.map((i) => `${i.name}: ${list(i.ingredients)}. ${i.how[0].toUpperCase()}${i.how.slice(1)}.`),
+    prices.length === 1 ? `Precio${n > 1 ? " de cada uno" : ""}: ${prices[0]}.` : `Precios: ${g.items.map((i) => `${i.name}, ${i.price}`).join("; ")}.`,
+    [COLLAGEN_NOTE(g.items), ...g.care, "Son un apoyo a tu bienestar y no reemplazan tu tratamiento: coméntalo con tu médico antes de empezar."].filter(Boolean).join(" "),
+    `${n > 1 ? "No necesitas tomarlos todos. " : ""}¿Tomas algún medicamento o tienes otra condición? Con eso afino la selección.`,
+  ].join("\n\n");
+}
+
+// Afirmaciones de curación o de reemplazo que no van precedidas de una negación.
+const CLAIM = /\b(cura|curan|curara|sustituye|sustituyen|reemplaza|reemplazan|revierte|revierten|previene|previenen)\b/g;
+function claims(t: string) {
+  for (const m of t.matchAll(CLAIM)) if (!/\b(no|ni|sin|nunca|tampoco)\b[^.!?\n]{0,40}$/.test(t.slice(0, m.index))) return true;
+  return false;
+}
+
+/** Deja pasar la respuesta del modelo solo si respeta la guía; si no, entrega la armada con los datos. */
+export function checkedAnswer(answer: string, g: Guide | null): string {
+  if (!g || !g.enforce) return answer;
+  const t = plain(answer);
+  if (g.kind !== "plan") return g.names.some((n) => t.includes(plain(n))) ? composedAnswer(g) : answer;
+  // Cada ingrediente debe aparecer entre el nombre de su producto y el del siguiente.
+  const at = g.items.map((i) => t.indexOf(plain(i.name)));
+  const ordered = at.every((x, i) => x >= 0 && (i === 0 || x > at[i - 1]));
+  const complete = ordered && g.items.every((i, k) => i.ingredients.every((ing) => t.slice(at[k], at[k + 1] ?? t.length).includes(plain(ing))));
+  return complete && /medic[oa]|profesional de (la )?salud|especialista/.test(t) && !claims(t) ? answer : composedAnswer(g);
+}

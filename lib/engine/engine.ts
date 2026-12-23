@@ -3,6 +3,7 @@ import { FULL_SCAN } from "../scan-plan";
 import { BRAND } from "../brand";
 import { GOAL_LABELS, type Answers, type GoalId, type MetricId } from "./answers";
 import { describeBiometrics, respiratoryElevated, respiratoryStressBoost, stressElevated, type BiometricInput, type BiometricReading } from "./biometrics";
+import { INCOMPATIBLE_PAIRS } from "./pairs";
 import { describeLifestyle, type LifestyleReading } from "./lifestyle";
 import { describeEstimates, type BodyEstimates } from "./pulse";
 
@@ -64,16 +65,6 @@ const METRIC_PRODUCT_WEIGHTS: Record<MetricId, Record<string, number>> = {
   digestion: { "green-plus": 3, purebody: 2.6, "nutriday-red": 0.8, "nutriday-brown": 0.8 },
   weight: { purebody: 4, "active-burn": 2.4, "green-plus": 1.6, synergy: 1.6, "nutriday-red": 0.8, "nutriday-brown": 0.8 },
 };
-
-// Un solo producto por grupo: misma proteína con distinto sabor, un colágeno por persona y
-// una sola fuente de café/estimulante a la vez.
-const INCOMPATIBLE_PAIRS: [string, string][] = [
-  ["nutriday-red", "nutriday-brown"],
-  ["collagen-woman", "collagen-man"],
-  ["active-burn", "regenerex"],
-  ["active-burn", "synergy"],
-  ["regenerex", "synergy"],
-];
 
 const AREA_COPY: Record<MetricId, { title: string; detail: string }> = {
   energy: { title: "Energía cotidiana", detail: "Rutinas que ayuden a sostener vitalidad durante el día." },

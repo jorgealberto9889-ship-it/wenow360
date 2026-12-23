@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { askedText, askGemini, assistantEnabled, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
+import { askedText, askGemini, assistantEnabled, guideFor, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
+import { checkedAnswer } from "@/lib/condition-guide";
 import { getPublicDistributor } from "@/lib/distributors";
 import { clientIp } from "@/lib/rate-limit";
 import { takeWinnieTurn } from "@/lib/winnie-public";
@@ -9,7 +10,7 @@ import { reportFailure, reportSuccess } from "@/lib/service-health";
 const bodySchema = z.object({
   message: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
   // El historial viaja desde el navegador: no se guarda nada en el servidor.
-  history: z.array(z.object({ role: z.enum(["user", "model"]), content: z.string().max(2000) })).max(8).default([]),
+  history: z.array(z.object({ role: z.enum(["user", "model"]), content: z.string().max(4000) })).max(8).default([]),
   distributor: z.string().max(80).default(""),
 });
 
@@ -42,7 +43,9 @@ export async function POST(request: Request) {
     else turns.push({ ...t });
   }
   try {
-    const answer = await askGemini(await publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns)), turns, "winnie_publico");
+    const guide = await guideFor(turns);
+    const system = await publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
+    const answer = checkedAnswer(await askGemini(system, turns, "winnie_publico"), guide);
     after(() => reportSuccess("winnie"));
     return Response.json({ answer });
   } catch (e) {

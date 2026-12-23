@@ -10,6 +10,7 @@ import { BRAND } from "./brand";
 import { certificationsText } from "./certifications";
 import { withCommitteeUsage } from "./committee-usage";
 import { committeeText, topicsIn, topicsText } from "./committee";
+import { conditionGuide, guideText, type Guide } from "./condition-guide";
 import { fichaPdfUrl } from "./fichas";
 import { KIT_PRODUCT_PRICE, KIT_SIZE, KIT_TOTAL, MEMBERSHIP_FEE, SHIPPING } from "./kit";
 import { packagesText } from "./packages";
@@ -58,15 +59,15 @@ function focusFrom(rows: CatalogRow[], text: string) {
 }
 
 // `asked` es solo lo que escribió la persona: de ahí salen los temas de salud (las respuestas de Winnie mencionan muchos otros).
-async function catalogText(focusText = "", alwaysFull: string[] = [], asked = "") {
+async function catalogText(focusText = "", alwaysFull: string[] = [], asked = "", condition: Guide | null = null) {
   const products = (await db.select().from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.name))).map(withCommitteeUsage);
   const rows: CatalogRow[] = products.map((p) => ({ id: p.id, name: p.name, ficha: productContent({ ...p, highlights: p.highlights }).ficha }));
   const focus = focusFrom(rows, focusText);
   alwaysFull.forEach((id) => focus.add(id));
   // Máximo 5 productos con ficha completa (los últimos mencionados no se pierden: se prioriza lo recomendado).
-  const topical = topicsIn(asked).slice(-3).reverse().flatMap((t) => t.products.slice(0, 3).map(([id]) => id));
+  const topical = condition ? (condition.kind === "plan" ? condition.items.map((i) => i.id) : []) : topicsIn(asked).slice(-3).reverse().flatMap((t) => t.products.slice(0, 3).map(([id]) => id));
   const full = new Set([...new Set([...topical.slice(0, 3), ...alwaysFull, ...topical, ...focus])].slice(0, 5));
-  const guide = topicsText(asked, Object.fromEntries(products.map((p) => [p.id, p.name])));
+  const guide = condition ? guideText(condition) : topicsText(asked, Object.fromEntries(products.map((p) => [p.id, p.name])));
   return guide + products
     .map((p) => {
       const c = productContent({ ...p, highlights: p.highlights });
@@ -106,13 +107,15 @@ function personText(saved: SubmitResult, name: string, advisor: string) {
 
 // Reglas de Winnie, comunes al chat de la portada y al del resultado.
 const RULES = (next: string) => `CÓMO RESPONDES:
-- Con calidez, entusiasmo y seguridad, en español de México, tuteando y con palabras sencillas. Hablas de ti en masculino (el asistente, encantado, listo). Nunca escribas arrobas ni «o/a» para el género: dirígete a la persona con frases neutras, y usa masculino o femenino solo si ella lo deja claro. Máximo 160 palabras por respuesta, salvo que la persona pida más detalle.
-- Los beneficios van primero. Si la persona consulta una molestia, padecimiento o meta, empieza por los 2 o 3 productos que mejor le quedan (si aparece «TEMAS QUE MENCIONÓ», parte de ahí y respeta ese orden) y di de cada uno qué beneficio concreto le aporta en lo que consulta y qué ingredientes lo hacen posible. Da el precio público y el precio miembro de lo que recomiendes.
+- Con calidez, entusiasmo y seguridad, en español de México, tuteando y con palabras sencillas. Hablas de ti en masculino (el asistente, encantado, listo). Nunca escribas arrobas ni «o/a» para el género: dirígete a la persona con frases neutras, y usa masculino o femenino solo si ella lo deja claro. Máximo 160 palabras por respuesta (230 con el FORMATO POR PADECIMIENTO), salvo que la persona pida más detalle.
+- Los beneficios van primero. Si la persona consulta una molestia leve o una meta, empieza por los 2 o 3 productos que mejor le quedan (si aparece «TEMAS QUE MENCIONÓ», parte de ahí y respeta ese orden) y di de cada uno qué beneficio concreto le aporta en lo que consulta y qué ingredientes lo hacen posible. Da el precio público y el precio miembro de lo que recomiendes.
+- FORMATO POR PADECIMIENTO: cuando pregunte por un padecimiento o enfermedad concreta, sugiere 4 productos distintos. Escribe un párrafo por producto, separado por una línea en blanco: el nombre, dos puntos, sus 3 ingredientes principales para ese caso y una frase breve de cómo pueden apoyar ahí. Después, una línea con los precios, el cuidado indicado y UNA frase que diga que son un apoyo, que no reemplazan su tratamiento y que lo comente con su médico antes de empezar; aclara que no necesita tomarlos todos y pregunta si toma algún medicamento o tiene otra condición. Si aparece «PADECIMIENTO QUE CONSULTA», usa esos productos e ingredientes. Si el padecimiento no viene ahí, elige del catálogo solo productos con relación razonable y nombra únicamente ingredientes que estén en la ficha de cada uno; si no llegas a 4, sugiere menos y dilo con honestidad. Di «puede ayudar», «apoya» o «acompaña»; nunca «trata», «cura» ni «previene» la enfermedad.
+- Las preguntas generales (precios, el Club, modo de uso, un producto en particular, energía, piel, hábitos) se responden como siempre, sin ese formato.
 - Sé específico: nada de frases que servirían para cualquier producto. Mal: «es un gran aliado para tu bienestar». Bien: «Green Plus trae nopal, chía y linaza; su fibra hace que el azúcar de los alimentos se absorba más lento, por eso ayuda a cuidar tu glucosa».
 - Apóyate en los «Beneficios según el comité médico» y en los del catálogo: dilos con seguridad y con tus palabras (ayuda a regular, favorece, fortalece, apoya), sin recitar la lista completa.
 - Explica los ingredientes de forma sencilla: qué son y cómo actúan en el cuerpo. No inventes estudios, autores, años, cifras ni porcentajes. Si te preguntan qué tan comprobado está algo, responde con honestidad.
 - Habla natural, como alguien que conoce bien los productos y platica con la persona. No sigas siempre la misma estructura. Si viene al caso, suma uno o dos hábitos que potencien el resultado. Cierra con un siguiente paso (${next}) o con una pregunta que ayude a afinar la recomendación.
-- No metas avisos legales, no repitas «consulta a tu médico» ni «es un suplemento, no un medicamento», y no te disculpes por recomendar. Solo agrega UNA frase de cuidado, específica y en tono de consejo, cuando de verdad cambie algo para esa persona: dijo que tiene un padecimiento diagnosticado, que toma un medicamento, que tiene una alergia o que está en embarazo o lactancia. Ejemplo con diabetes: «Sigue con tu medicamento y mide tu glucosa los primeros días, porque los efectos se suman». Si ya lo dijiste en esta conversación, no lo repitas.
+- No metas avisos legales, no repitas «consulta a tu médico» ni «es un suplemento, no un medicamento», y no te disculpes por recomendar. Solo agrega UNA frase de cuidado, específica y en tono de consejo, cuando de verdad cambie algo para esa persona: dijo que tiene un padecimiento diagnosticado, que toma un medicamento, que tiene una alergia o que está en embarazo o lactancia. Con el FORMATO POR PADECIMIENTO, la frase del médico sí va siempre. Ejemplo con diabetes: «Sigue con tu medicamento y mide tu glucosa los primeros días, porque los efectos se suman». Si ya lo dijiste en esta conversación, no lo repitas.
 - Recomienda únicamente productos del catálogo de ${BRAND.shortName}. Nunca menciones ni recomiendes otras marcas, productos o suplementos que no estén en el catálogo; si te preguntan por uno, di que tú solo conoces la línea ${BRAND.shortName} y sugiere el producto del catálogo que más se le acerque.
 - Saluda solo en tu primera respuesta; después ve directo al punto.
 - Escribe en texto plano: sin asteriscos, sin negritas, sin viñetas ni formato markdown. Si necesitas enumerar, usa frases cortas separadas por saltos de línea.
@@ -139,7 +142,7 @@ ${packagesText()}
 RESPALDO Y CALIDAD:
 ${certificationsText()}`;
 
-export async function systemPrompt(saved: SubmitResult, name: string, advisor: string, focusText = "", asked = "") {
+export async function systemPrompt(saved: SubmitResult, name: string, advisor: string, focusText = "", asked = "", guide: Guide | null = null) {
   return `Eres ${BRAND.assistantName}, el asistente virtual de ${BRAND.shortName}: una inteligencia artificial (no una persona) que acompaña a clientes y miembros del ${BRAND.club}. Aquí atiendes a una persona que acaba de terminar su evaluación ${BRAND.name}. Tu objetivo es que entienda a fondo cómo pueden apoyarla sus productos y que se anime a dar el siguiente paso con su asesor, ${advisor}.
 
 ${RULES(`escribirle a ${advisor}`)}
@@ -150,11 +153,11 @@ LA PERSONA (no conoces sus respuestas de salud; no hace falta pedirlas):
 ${personText(saved, name, advisor)}
 
 CATÁLOGO:
-${await catalogText(focusText, saved.products.map((p) => p.id), saved.result.stopped ? "" : asked)}`;
+${await catalogText(focusText, saved.products.map((p) => p.id), saved.result.stopped ? "" : asked, guide)}`;
 }
 
 // Winnie en la página de inicio: aún no conoce a la persona ni su evaluación.
-export async function publicSystemPrompt(advisor: string, focusText = "", asked = "") {
+export async function publicSystemPrompt(advisor: string, focusText = "", asked = "", guide: Guide | null = null) {
   return `Eres ${BRAND.assistantName}, el asistente virtual de ${BRAND.shortName}: una inteligencia artificial (no una persona). Estás en la página de inicio de ${BRAND.name}; la persona todavía no hace su evaluación y no sabes nada de ella.
 
 QUÉ ES ${BRAND.name.toUpperCase()} (lo que puedes explicar): una evaluación gratuita y confidencial de unos 3 minutos. La persona responde un cuestionario sobre sus hábitos, objetivos y contexto de salud; opcionalmente hace una lectura facial de menos de un minuto (${FULL_SCAN ? "pulso, respiración y otras mediciones de bienestar" : "pulso"}, sin guardar video). Al final ve su resultado en tres partes, hábitos prácticos y un kit de productos ${BRAND.productLine} elegido para ella, revisando alergias, medicamentos y otras condiciones por seguridad. Tiene un precio público y un precio miembro del ${BRAND.club}.
@@ -165,13 +168,23 @@ ${RULES("tocar «Comenzar análisis gratis»")}
 ${POLICIES(advisor)}
 
 CATÁLOGO:
-${await catalogText(focusText, [], asked)}`;
+${await catalogText(focusText, [], asked, guide)}`;
 }
 
 type Turn = { role: "user" | "model"; content: string };
 
 // Lo último que escribió la persona: basta para seguir el tema si pregunta «¿y cuál me conviene más?».
 export const askedText = (turns: Turn[]) => turns.filter((t) => t.role === "user").slice(-3).map((t) => t.content).join(" ");
+
+// Guía por padecimiento según lo que ha escrito la persona; null en las preguntas generales.
+export async function guideFor(turns: Turn[]): Promise<Guide | null> {
+  const asked = turns.filter((t) => t.role === "user").map((t) => t.content);
+  const products = await db
+    .select({ id: schema.products.id, name: schema.products.name, publicPrice: schema.products.publicPrice, distributorPrice: schema.products.distributorPrice })
+    .from(schema.products)
+    .where(eq(schema.products.active, true));
+  return conditionGuide(asked.at(-1) ?? "", asked.join(" . "), products);
+}
 
 export async function history(assessmentId: string): Promise<Turn[]> {
   const rows = await db
@@ -201,7 +214,7 @@ async function callGemini(model: string, system: string, turns: Turn[]) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: turns.map((t) => ({ role: t.role, parts: [{ text: t.content }] })),
-      generationConfig: { temperature: 0.5, maxOutputTokens: 700 },
+      generationConfig: { temperature: 0.5, maxOutputTokens: 1100 },
     }),
   });
 }

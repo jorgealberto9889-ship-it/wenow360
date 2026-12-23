@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { WENOW_PRODUCTS as catalog } from "../scripts/data/wenow-catalog";
+import { COMMITTEE } from "./committee";
+import { checkedAnswer, composedAnswer, conditionGuide, CONDITIONS, ENDO_INGREDIENTS, guideText, type Guide } from "./condition-guide";
+
+const ask = (latest: string, before = "") => conditionGuide(latest, before, catalog);
+const plan = (latest: string, before = "") => {
+  const g = ask(latest, before);
+  assert.ok(g?.kind === "plan", `sin lista: ${latest}`);
+  return g as Extract<Guide, { kind: "plan" }>;
+};
+const ids = (latest: string, before = "") => plan(latest, before).items.map((i) => i.id);
+
+test("los ingredientes de cada padecimiento están en la ficha del producto", () => {
+  for (const c of CONDITIONS) for (const x of c.pool) {
+    assert.ok(catalog.some((p) => p.id === x.id), x.id);
+    const real = x.id === "endo" ? ENDO_INGREDIENTS : COMMITTEE[x.id].ingredients;
+    const has = (ing: string) => real.some((r) => r === ing || r.split(/[ ()]+/).includes(ing) || r.startsWith(ing));
+    for (const ing of x.ingredients) assert.ok(has(ing), `${c.name} · ${x.id}: ${ing}`);
+    assert.equal(new Set(x.ingredients).size, 3);
+  }
+});
+
+test("un padecimiento concreto recibe 4 productos distintos con 3 ingredientes", () => {
+  for (const q of ["¿Qué me recomiendas para la diabetes?", "Tengo hipertensión", "tengo GASTRITIS", "sufro de insomnio", "tengo colitis", "me diagnosticaron obesidad", "tengo artritis", "tengo el colesterol alto", "sufro de migraña", "tengo anemia", "tengo ansiedad", "mi papá tiene Alzheimer", "estoy en la menopausia", "tengo SOP", "problemas de próstata", "tengo las defensas bajas", "sufro estreñimiento", "disfunción eréctil"]) {
+    const g = plan(q);
+    assert.equal(new Set(g.items.map((i) => i.id)).size, 4, q);
+    assert.ok(g.enforce, q);
+    for (const i of g.items) assert.ok(composedAnswer(g).includes(`${i.name}: ${i.ingredients.slice(0, 2).join(", ")} y ${i.ingredients[2]}`), q);
+  }
+});
+
+test("las preguntas generales siguen como antes", () => {
+  for (const q of ["¿Cuánto cuesta el kit?", "¿Qué es WeNow 360?", "Quiero más energía", "¿Qué trae Green Plus?", "¿NutriDay tiene azúcar?", "algo para la piel", "no tengo diabetes, solo quiero energía", "Duermo mal y siento mucho estrés, ¿qué hábitos me ayudan?"]) {
+    const g = ask(q);
+    assert.ok(!g?.enforce, q);
+    assert.equal(checkedAnswer("respuesta libre", g), "respuesta libre");
+  }
+});
+
+test("respeta las exclusiones de la evaluación", () => {
+  assert.ok(!ids("tengo hipertensión").some((x) => ["active-burn", "synergy", "regenerex"].includes(x)));
+  assert.ok(!ids("tengo gastritis").includes("purebody"));
+  const anti = ids("tengo diabetes y tomo warfarina");
+  assert.ok(!anti.some((x) => ["green-plus", "resnad", "antiox", "endo"].includes(x)));
+  assert.ok(!ids("¿y para la diabetes?", "tomo anticoagulantes").includes("green-plus"));
+  assert.ok(!ids("tengo ansiedad y tomo sertralina").some((x) => ["neuro-chai", "nk-plus", "endo"].includes(x)));
+  assert.ok(!ids("tengo artritis, soy hombre").includes("collagen-woman"));
+});
+
+test("si no hay 4 adecuados lo dice en vez de rellenar", () => {
+  assert.deepEqual(ids("tengo hígado graso"), ["purebody", "transfactor"]);
+  assert.match(composedAnswer(plan("tengo hígado graso")), /solo te sugiero 2 productos/);
+  assert.deepEqual(ids("tengo hipotiroidismo"), ["resnad"]);
+});
+
+test("urgencias y casos delicados no reciben productos", () => {
+  for (const q of ["me duele mucho el pecho", "tengo diabetes y no puedo respirar", "ya no quiero vivir, quiero morir", "tengo la presión en 190/120", "vomité sangre", "mi azúcar está en 450", "se me puso el pie negro y tengo diabetes"]) assert.equal(ask(q)?.kind, "urgent", q);
+  for (const q of ["tengo cáncer de colon", "estoy embarazada y tengo gastritis", "mi hija de 8 años tiene anemia", "tengo epilepsia", "tengo lupus", "insuficiencia renal", "tuve un infarto"]) assert.equal(ask(q)?.kind, "review", q);
+  const g = ask("tengo cáncer");
+  assert.doesNotMatch(checkedAnswer("Te sugiero TransFactor y NK+.", g), /TransFactor/);
+  assert.equal(checkedAnswer("Te acompaño; revísalo con oncología.", g), "Te acompaño; revísalo con oncología.");
+  assert.equal(ask("no estoy embarazada, tengo gastritis")?.kind, "plan");
+});
+
+test("una respuesta del modelo solo pasa si cumple el formato y no promete curar", () => {
+  const g = plan("tengo diabetes");
+  const good = g.items.map((i) => `${i.name}: ${i.ingredients.join(", ")}. Puede ayudar.`).join("\n") + "\nNo reemplazan tu tratamiento: coméntalo con tu médico.";
+  assert.equal(checkedAnswer(good, g), good);
+  assert.equal(checkedAnswer(good.replace("Puede ayudar", "Cura la diabetes"), g), composedAnswer(g));
+  assert.equal(checkedAnswer(good.replace(g.items[3].name, "Bloom"), g), composedAnswer(g));
+  assert.equal(checkedAnswer(good.replace(g.items[0].ingredients[0], "berberina"), g), composedAnswer(g));
+});
+
+test("los textos no prometen curar ni usan arrobas", () => {
+  const all = CONDITIONS.map((c) => JSON.stringify(c.pool) + (c.care ?? "")).join(" ");
+  assert.doesNotMatch(all, /\bcuran?\b|previenen?\b|\btratan?\b|@|nos dijiste|bloom/i);
+  assert.match(guideText(plan("tengo diabetes")), /exactamente estos 4 productos/);
+});
