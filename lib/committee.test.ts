@@ -47,3 +47,9 @@ test("el modo de uso del comité manda en pantalla, voz y Winnie", () => {
     assert.doesNotMatch(JSON.stringify([f.quick, f.ritual, f.ritual_note]), /1 a 2|tarde o noche|antes de dormir|7–10 días|cucharada/, id);
   }
 });
+
+test("Collagen Woman es sabor mandarina en todos sus textos", () => {
+  const text = JSON.stringify(catalog.find((p) => p.id === "collagen-woman"));
+  assert.doesNotMatch(text, /mora azul/i);
+  assert.match(text, /mandarina/i);
+});

@@ -40,13 +40,16 @@ export const COMMITTEE_USAGE: Record<string, Usage> = {
 // Datos rápidos de la ficha anterior que hablan de la toma: se cambian por los del comité.
 const DOSE_KEYS = new Set(["Porción", "Porciones", "Preparación", "Toma", "Tomas al día", "Momento", "Dosis diaria", "Ciclo mínimo", "Ciclo de uso", "Duración"]);
 
-export function withCommitteeUsage<P extends { id: string; usage: string; highlights: ProductHighlights | null }>(p: P): P {
+export function withCommitteeUsage<P extends { id: string; usage: string; eyebrow: string; highlights: ProductHighlights | null }>(p: P): P {
   const u = COMMITTEE_USAGE[p.id];
   if (!u) return p;
+  // El sabor también aparece en el encabezado y en la frase de la ficha.
+  const flavored = (t: string) => (u.flavor ? t.replace(/mora azul/g, u.flavor.toLowerCase()).replace(/MORA AZUL/g, u.flavor.toUpperCase()) : t);
+  const base = { ...p, usage: u.usage, eyebrow: flavored(p.eyebrow) };
   const f = p.highlights?.ficha;
-  if (!f) return { ...p, usage: u.usage };
+  if (!f) return base;
   const kept = f.quick.filter(([k]) => !DOSE_KEYS.has(k)).map(([k, v]): [string, string] => [k, k === "Sabor" && u.flavor ? u.flavor : v]);
   const at = kept.findIndex(([k]) => k === "Ingredientes activos");
   const quick = at < 0 ? [...kept, ...u.quick] : [...kept.slice(0, at), ...u.quick, ...kept.slice(at)];
-  return { ...p, usage: u.usage, highlights: { ...p.highlights!, ficha: { ...f, quick, ritual: u.ritual, ritual_note: u.note ?? "" } } };
+  return { ...base, highlights: { ...p.highlights!, ficha: { ...f, tagline: flavored(f.tagline), strip: flavored(f.strip), quick, ritual: u.ritual, ritual_note: u.note ?? "" } } };
 }
