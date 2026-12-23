@@ -1,3 +1,4 @@
+import { byGender } from "@/lib/gender";
 import { CONDITIONAL_METRICS, type AnswersInput, type GoalId, type MetricId } from "@/lib/engine/answers";
 
 export type Distributor = { slug: string; displayName: string; whatsapp: string };
@@ -7,7 +8,7 @@ const opts = <T extends string>(o: readonly (readonly [T, string])[]): Opt<T> =>
 
 export const PRIMARY_GOALS: { id: GoalId; icon: string; label: string; hint: string }[] = [
   { id: "energy", icon: "⚡", label: "Energía y vitalidad", hint: "Sentirme con más energía durante el día" },
-  { id: "sleep", icon: "☾", label: "Descanso", hint: "Dormir mejor y despertar descansado" },
+  { id: "sleep", icon: "☾", label: "Descanso", hint: "Dormir mejor y despertar con energía" },
   { id: "stress", icon: "◍", label: "Manejo del estrés", hint: "Sentir más calma en el día a día" },
   { id: "focus", icon: "◎", label: "Enfoque y claridad", hint: "Concentración y rendimiento mental" },
   { id: "digestion", icon: "❁", label: "Bienestar digestivo", hint: "Regularidad y menos pesadez" },
@@ -31,7 +32,7 @@ export const METRIC_COPY: Record<MetricId, { title: string; hint: string }> = {
   energy: { title: "Cansancio o falta de energía", hint: "Durante tus actividades cotidianas" },
   focus: { title: "Dificultad para concentrarte", hint: "Claridad mental y atención" },
   stress: { title: "Tensión o dificultad para relajarte", hint: "Sensación cotidiana de estrés" },
-  sleep: { title: "Dificultad para dormir o descansar", hint: "Conciliar el sueño o despertar descansado" },
+  sleep: { title: "Dificultad para dormir o descansar", hint: "Conciliar el sueño o despertar con energía" },
   muscle: { title: "Tensión muscular, calambres o recuperación lenta", hint: "Después de actividad física o durante el día" },
   mobility: { title: "Rigidez o molestias que limitan tu movilidad", hint: "Movimiento y flexibilidad articular" },
   digestion: { title: "Inflamación, pesadez o irregularidad digestiva", hint: "Percepción de bienestar digestivo" },
@@ -43,23 +44,23 @@ export const IMPORTANCE_WORDS = ["Nada", "Poco", "Bastante", "Mucho"] as const;
 
 export const SEX = opts([["female", "Femenino"], ["male", "Masculino"], ["prefer-not", "Prefiero no responder"]] as const);
 export const PREGNANCY = opts([["no", "No"], ["yes", "Sí"], ["not-applicable", "No aplica"]] as const);
-export const COMMITMENT: { id: AnswersInput["commitment"]; label: string; hint: string; icon: string }[] = [
-  { id: "ready", icon: "➜", label: "List@ desde ya", hint: "Quiero empezar esta misma semana" },
+export const commitmentOptions = (sex: string | null): { id: AnswersInput["commitment"]; label: string; hint: string; icon: string }[] => [
+  { id: "ready", icon: "➜", label: byGender(sex, "Listo desde ya", "Lista desde ya", "Desde ya"), hint: "Quiero empezar esta misma semana" },
   { id: "slow", icon: "◔", label: "Prefiero ir despacio", hint: "Un cambio a la vez, a mi ritmo" },
-  { id: "unsure", icon: "?", label: "Aún no estoy segur@", hint: "Primero quiero entender mi resultado" },
+  { id: "unsure", icon: "?", label: byGender(sex, "Aún no estoy seguro", "Aún no estoy segura", "Aún no lo sé"), hint: "Primero quiero entender mi resultado" },
 ];
 export const SLEEP_HOURS = opts([["under-5", "Menos de 5"], ["5-6", "5–6"], ["7-8", "7–8"], ["over-8", "Más de 8"]] as const);
 export const WATER = opts([["under-1l", "Menos de 1 L"], ["1-1.5l", "1 a 1.5 L"], ["1.5-2l", "1.5 a 2 L"], ["over-2l", "Más de 2 L"]] as const);
 export const PRODUCE = opts([["never", "Nunca"], ["some-days", "Algunos días"], ["most-days", "Casi todos los días"], ["daily", "Todos los días"]] as const);
-export const ACTIVITY: { id: AnswersInput["activityLevel"]; label: string; hint: string }[] = [
-  { id: "sedentary", label: "Mayormente sedentario", hint: "Paso gran parte del día sentado" },
+export const activityOptions = (sex: string | null): { id: AnswersInput["activityLevel"]; label: string; hint: string }[] => [
+  { id: "sedentary", label: "Poca actividad", hint: byGender(sex, "Paso gran parte del día sentado", "Paso gran parte del día sentada", "Casi no me muevo durante el día") },
   { id: "light", label: "Actividad ligera", hint: "Caminatas o movimiento ocasional" },
   { id: "moderate", label: "Actividad moderada", hint: "Ejercicio de 2 a 4 días por semana" },
   { id: "high", label: "Actividad alta", hint: "Entrenamiento frecuente o trabajo físico" },
 ];
 export const TOBACCO = opts([["never", "No"], ["former", "Antes, ya no"], ["current", "Sí, actualmente"]] as const);
 export const ALCOHOL = opts([["none", "No consumo"], ["occasional", "Ocasionalmente"], ["frequent", "Varias veces por semana"]] as const);
-export const YES_NO_UNSURE = opts([["no", "No"], ["yes", "Sí"], ["unsure", "No estoy segur@"]] as const);
+export const YES_NO_UNSURE = opts([["no", "No"], ["yes", "Sí"], ["unsure", "No lo sé"]] as const);
 
 export const DIETARY = opts([
   ["vegan", "Alimentación vegana"], ["milk-egg", "Alergia a leche o huevo"], ["chicken", "Alergia a pollo o colágeno"],

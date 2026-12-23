@@ -36,21 +36,21 @@ export function recap(draft: Draft, name: string) {
   if (draft.waterGlasses === "under-1l") notes.push("tomas menos de un litro de agua al día");
 
   return {
-    heading: first ? `Hola, ${first} — esto nos compartiste` : "Esto nos compartiste",
+    heading: first ? `Hola, ${first}: este es tu punto de partida` : "Este es tu punto de partida",
     first,
     primary,
-    secondaryClause: secondary.length > 0 ? `, y que ${list(secondary)} también ${secondary.length > 1 ? "te importan" : "te importa"}` : "",
-    closing: "Contarnos esto ya es un paso — vamos a ordenarlo con calma.",
-    notes: notes.length > 0 ? `Mencionaste que ${list(notes)}. ` : "",
-    outro: "Con eso en mente armamos lo que sigue — no es una plantilla genérica, es a partir de lo que tú nos contaste.",
-    next: "En la siguiente parte te muestro lo que encontramos en tus respuestas.",
+    secondaryClause: secondary.length > 0 ? `, y también buscas mejorar en ${list(secondary)}` : "",
+    closing: "Vamos a ordenarlo con calma.",
+    notes: notes.length > 0 ? `Hoy ${list(notes)}. ` : "",
+    outro: "Con eso en mente armamos lo que sigue — no es una plantilla genérica, está hecho para ti.",
+    next: "En la siguiente parte te muestro lo que encontramos.",
   };
 }
 
 // ACTO 2
 
 export const AREAS_INTRO =
-  "Estas son las tres áreas que hoy más atención te piden, según lo que nos contaste. Entre más lleno está el anillo, más prioridad tiene esa área.";
+  "Estas son las tres áreas que hoy más atención te piden. Entre más lleno está el anillo, más prioridad tiene esa área.";
 
 const WHY_IT_MATTERS: Record<MetricId, string> = {
   energy: "Tu nivel de energía influye en tu ánimo, en tu concentración y en las ganas de moverte durante el día.",
@@ -58,12 +58,12 @@ const WHY_IT_MATTERS: Record<MetricId, string> = {
   stress: "Cuando la tensión se acumula, suele notarse en el sueño, la digestión y la energía.",
   sleep: "Dormir bien es la base de casi todo lo demás: tu energía, tu ánimo, tu apetito y tu recuperación.",
   muscle: "Unos músculos bien recuperados te permiten moverte con más comodidad y constancia.",
-  mobility: "Moverte con comodidad te ayuda a mantenerte activo, y la actividad es de lo que más aporta a tu bienestar.",
+  mobility: "Moverte con comodidad te ayuda a seguir en movimiento, y la actividad es de lo que más aporta a tu bienestar.",
   digestion: "Una digestión regular se nota en tu energía, tu comodidad y tu ánimo a lo largo del día.",
   weight: "Cuidar tu apetito y tu peso con hábitos sostenibles apoya tu energía y tu bienestar a largo plazo.",
 };
 
-const FREQUENCY_PHRASE = ["casi nunca", "a veces", "seguido", "muy seguido"];
+const FREQUENCY_PHRASE = ["casi nunca", "a veces", "con frecuencia", "con mucha frecuencia"];
 const IMPORTANCE_PHRASE = ["no es prioridad", "es algo importante", "es bastante importante", "es muy importante"];
 
 export function areaReason(area: WellnessArea) {
@@ -72,7 +72,8 @@ export function areaReason(area: WellnessArea) {
     area.metric === "weight"
       ? `para ti ${IMPORTANCE_PHRASE[area.score]} cuidar tu apetito o mantener un peso saludable`
       : `${FREQUENCY_PHRASE[area.score]} tienes ${METRIC_COPY[area.metric].title.toLowerCase()}`;
-  return area.score === 0 ? `Nos dijiste que ${reported}. Sigue así; aquí no necesitas cambios grandes por ahora.` : `Nos dijiste que ${reported}.`;
+  const text = `${reported[0].toUpperCase()}${reported.slice(1)}.`;
+  return area.score === 0 ? `${text} Sigue así; aquí no necesitas cambios grandes por ahora.` : text;
 }
 
 export const areaWhy = (area: WellnessArea) => (area.metric ? WHY_IT_MATTERS[area.metric] : area.detail);
@@ -81,7 +82,7 @@ export const areaStatus = (area: WellnessArea) => AREA_STATUS[area.score];
 // Botón que abre el panel (también lo dice la voz). Sin escaneo ni lectura según respuestas, no hay panel.
 export const panelCta = (r: EngineResult) => (r.biometric ? "Ver mi panel de mediciones" : r.lifestyle ? "Ver mi panel de bienestar" : null);
 
-// Lo que se cuenta de los indicadores estimados. No detalla el origen; la voz avisa una vez que hay valores estimados.
+// Lo que se cuenta de los indicadores estimados. No detalla el origen; el aviso de valores estimados va al pie del panel.
 export const lifestyleInsights = (l: LifestyleReading) => [`Índice de estrés: ${l.stress.label.toLowerCase()}, ${l.stress.score.toFixed(1)} de 10. ${l.stress.context}`];
 export function estimateInsights(e: BodyEstimates) {
   return [
@@ -95,7 +96,7 @@ export function biometricInsights(bio: BiometricReading, draft: Draft) {
   if (bio.heartRate) {
     items.push({
       label: "Pulso en reposo",
-      what: "Cuántas veces late tu corazón por minuto mientras estás quiet@. Lo típico en reposo es entre 60 y 100.",
+      what: "Cuántas veces late tu corazón por minuto cuando no te mueves. Lo típico en reposo es entre 60 y 100.",
       reading: bio.heartRate.label,
       context: bio.heartRate.label === "Dentro de lo típico" ? "Tu pulso está en el rango típico para una persona en reposo." : bio.heartRate.context,
     });
@@ -109,7 +110,7 @@ export function biometricInsights(bio: BiometricReading, draft: Draft) {
       reading: bio.respiratoryRate.label,
       context:
         elevated && stressReported
-          ? "Coincide con la tensión que nos contaste, y por eso la tomamos en cuenta en tus recomendaciones."
+          ? "Coincide con tu nivel de tensión, y por eso la tomamos en cuenta en tus recomendaciones."
           : bio.respiratoryRate.context,
     });
   }
@@ -146,7 +147,7 @@ export function bridgeText(areas: WellnessArea[]) {
   const names = list(areas.filter((a) => a.metric).map((a) => a.title.toLowerCase()));
   return {
     title: "Tus hábitos son la base… y hay algo más",
-    body: `Para darles un impulso, preparamos algo pensado solo para ti: una selección de productos que puede acompañar ${names || "tus objetivos"}. Vas a ver cómo encaja cada uno con lo que nos contaste.`,
+    body: `Para darles un impulso, preparamos algo pensado solo para ti: una selección de productos que puede acompañar ${names || "tus objetivos"}. Vas a ver cómo encaja cada uno contigo.`,
     cta: "Descubrir mi plan personalizado",
   };
 }
@@ -160,11 +161,11 @@ export function introText(areas: WellnessArea[], name: string) {
 }
 
 const METRIC_REASON: Record<MetricId, string> = {
-  energy: "el cansancio que reportaste",
+  energy: "tu cansancio",
   focus: "tu dificultad para concentrarte",
   stress: "la tensión que sientes en el día a día",
   sleep: "cómo está tu descanso",
-  muscle: "la tensión muscular que mencionaste",
+  muscle: "tu tensión muscular",
   mobility: "las molestias al moverte",
   digestion: "cómo está tu digestión",
   weight: "tu interés en cuidar tu apetito y tu peso",
@@ -242,7 +243,7 @@ const CAFFEINATED = new Set(["active-burn", "regenerex", "synergy"]);
 
 export function productTip(productId: string, draft: Draft) {
   const sleepIssue = (draft.metrics.sleep ?? 0) >= 2 || draft.sleepHours === "under-5" || draft.sleepHours === "5-6";
-  if (CAFFEINATED.has(productId) && sleepIssue) return "Como nos contaste que te cuesta descansar, tómalo por la mañana.";
+  if (CAFFEINATED.has(productId) && sleepIssue) return "Como te cuesta descansar, tómalo por la mañana.";
   return null;
 }
 

@@ -1,24 +1,24 @@
 "use client";
 
+import { byGender } from "@/lib/gender";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SubmitResult } from "@/lib/assessments";
 import type { GoalId, MetricId } from "@/lib/engine/answers";
 import {
-  ACTIVITY, ALCOHOL, askedMetrics, COMMITMENT, CONDITIONS, DIETARY, EMPTY_DRAFT, FREQUENCY_WORDS, IMPORTANCE_WORDS, MEDICATIONS,
+  activityOptions, ALCOHOL, askedMetrics, commitmentOptions, CONDITIONS, DIETARY, EMPTY_DRAFT, FREQUENCY_WORDS, IMPORTANCE_WORDS, MEDICATIONS,
   METRIC_COPY, PREGNANCY, PRIMARY_GOALS, PRODUCE, SECONDARY_GOALS, SEX, SLEEP_HOURS, toAnswers, TOBACCO, WATER,
   YES_NO_UNSURE, type Distributor, type Draft,
 } from "./questions";
 import { Landing } from "./landing";
 import { Result } from "./result";
-import { BreathStep } from "./breath";
 import { ScanStep, type ScanProvider } from "./scan";
 import {
   ArrowRight, CheckIcon, CheckRow, Chip, cx, noAutofill, OptionCard, PrimaryButton, QuestionHeader, Screen, Segmented,
   SubQuestion, Toggle, TopBar,
 } from "./ui";
 
-type Phase = "landing" | "consent" | "quiz" | "scan" | "breath" | "contact" | "analyzing" | "result";
+type Phase = "landing" | "consent" | "quiz" | "scan" | "contact" | "analyzing" | "result";
 
 const STEPS = [
   "about", "body", "primary", "secondary", "metrics", "commitment",
@@ -40,7 +40,6 @@ export function WeNowFlow({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SubmitResult | null>(null);
   const [scanToken, setScanToken] = useState<string | null>(null);
-  const [breathBpm, setBreathBpm] = useState<number | null>(null);
   // Las preguntas de opción única avanzan solas tras una pausa breve, como en el mockup.
   const [autoAdvanceTick, setAutoAdvanceTick] = useState(0);
 
@@ -154,7 +153,6 @@ export function WeNowFlow({
             contact: { name: draft.name, email: contact.email, phone: contact.phone },
             consents: { privacy: true, sensitiveData: sensitive, advisorContact: contact.advisor, marketing: contact.marketing },
             ...(scanToken ? { scanToken } : {}),
-            ...(breathBpm !== null ? { guidedBreathBpm: breathBpm } : {}),
           }),
         });
         if (!res.ok) throw new Error(String(res.status));
@@ -234,18 +232,9 @@ export function WeNowFlow({
       <ScanStep
         provider={scanProvider!}
         onBack={() => setPhase("quiz")}
-        onSkip={(failed) => { setScanToken(null); setBreathBpm(null); setPhase(failed ? "breath" : "contact"); }}
-        onDone={(token, needsBreath) => { setScanToken(token); setBreathBpm(null); setPhase(needsBreath ? "breath" : "contact"); }}
-      />
-    );
-  }
-
-  if (phase === "breath") {
-    return (
-      <BreathStep
-        onBack={() => setPhase("scan")}
-        onSkip={() => { setBreathBpm(null); setPhase("contact"); }}
-        onDone={(bpm) => { setBreathBpm(bpm); setPhase("contact"); }}
+        onSkip={() => { setScanToken(null); setPhase("contact"); }}
+        onDone={(token) => { setScanToken(token); setPhase("contact"); }}
+        sex={draft.biologicalSex}
       />
     );
   }
@@ -395,9 +384,9 @@ function renderStep(
         valid: !!d.commitment,
         body: (
           <>
-            <QuestionHeader title="¿Qué tan list@ estás para empezar un cambio esta semana?" hint="Nos ayuda a acompañarte a tu ritmo." />
+            <QuestionHeader title={byGender(d.biologicalSex, "¿Qué tan listo estás para empezar un cambio esta semana?", "¿Qué tan lista estás para empezar un cambio esta semana?", "¿Qué tanto quieres empezar un cambio esta semana?")} hint="Nos ayuda a acompañarte a tu ritmo." />
             <div role="radiogroup" aria-label="Compromiso" className="mt-5 flex flex-col gap-2.5">
-              {COMMITMENT.map((c) => (
+              {commitmentOptions(d.biologicalSex).map((c) => (
                 <OptionCard key={c.id} icon={c.icon} label={c.label} hint={c.hint} selected={d.commitment === c.id}
                   onClick={() => { set("commitment", c.id); autoAdvance(); }} />
               ))}
@@ -431,7 +420,7 @@ function renderStep(
             <QuestionHeader title="Movimiento y estilo de vida" />
             <SubQuestion title="¿Cómo describirías tu actividad física?">
               <div role="radiogroup" aria-label="Actividad física" className="flex flex-col gap-2.5">
-                {ACTIVITY.map((a) => (
+                {activityOptions(d.biologicalSex).map((a) => (
                   <OptionCard key={a.id} label={a.label} hint={a.hint} selected={d.activityLevel === a.id} onClick={() => set("activityLevel", a.id)} />
                 ))}
               </div>
@@ -575,7 +564,7 @@ function Details({ value, onChange, label }: { value: string; onChange: (v: stri
   );
 }
 
-const ANALYSIS_STEPS = ["Analizando tus respuestas", "Cruzando tus objetivos con tus hábitos", "Preparando tus recomendaciones"];
+const ANALYSIS_STEPS = ["Analizando tu perfil", "Cruzando tus objetivos con tus hábitos", "Preparando tus recomendaciones"];
 
 function Analyzing({ name }: { name: string }) {
   const [shown, setShown] = useState(0);

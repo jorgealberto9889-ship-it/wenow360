@@ -41,7 +41,7 @@ function recovery(a: Answers): LifestyleReading["recovery"] {
     m.sleep > 0 && `Dificultad para descansar: ${FREQUENCY[m.sleep]}`,
     m.stress > 0 && `Tensión: ${FREQUENCY[m.stress]}`,
     m.energy > 0 && `Cansancio: ${FREQUENCY[m.energy]}`,
-    a.activityLevel === "sedentary" && "Pasas gran parte del día sentad@",
+    a.activityLevel === "sedentary" && "Pasas gran parte del día sin moverte",
     a.tobacco === "current" && "Fumas actualmente",
     a.alcohol === "frequent" && "Tomas alcohol varias veces por semana",
   ].filter((x): x is string => Boolean(x));

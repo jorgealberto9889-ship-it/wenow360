@@ -1,5 +1,6 @@
 "use client";
 
+import { byGender } from "@/lib/gender";
 import { FULL_SCAN } from "@/lib/scan-plan";
 import { analyzeBeats, type PulseDetail } from "@/lib/engine/pulse";
 import { useEffect, useRef, useState } from "react";
@@ -43,7 +44,7 @@ type Reading = {
   heartRateBpm: number | null; heartRateConfidence: number | null; respiratoryRateBpm: number | null; respiratoryRateConfidence: number | null;
   hrvSdnnMs?: number | null; hrvLnrmssdMs?: number | null; stressIndex?: number | null; parasympatheticActivity?: number | null; hrSeries?: number[] | null; pulse?: PulseDetail | null;
 };
-type Taken = { breathEstimated?: boolean; heart: boolean; respiratory: boolean; hrv?: boolean; stress?: boolean; parasympathetic?: boolean };
+type Taken = { heart: boolean; respiratory: boolean; hrv?: boolean; stress?: boolean; parasympathetic?: boolean };
 
 const FACE_HINT: Hint = { title: "Acomoda tu rostro dentro del óvalo", detail: "Busca luz de frente y acerca un poco el teléfono." };
 
@@ -51,7 +52,7 @@ const SAVE_TIMEOUT_MS = 20000;
 const SAVE_FAILED = "No pudimos guardar tu lectura por un problema de conexión. Puedes intentarlo de nuevo o continuar sin este paso.";
 const NO_CAMERA = "No pudimos acceder a tu cámara. Revisa el permiso de cámara de tu navegador, o continúa sin este paso.";
 const UNAVAILABLE = "El escaneo no está disponible en este momento. Puedes continuar sin este paso.";
-const UNCLEAR = "No logramos una lectura clara esta vez. Suele ayudar más luz de frente y mantenerte quiet@. Puedes intentarlo de nuevo o continuar sin este paso.";
+const unclearText = (still: string) => `No logramos una lectura clara esta vez. Suele ayudar más luz de frente y mantenerte ${still}. Puedes intentarlo de nuevo o continuar sin este paso.`;
 
 // Lo mínimo que usamos de Shen.AI (la librería se carga como archivo estático y no se tipa desde el paquete).
 type Enum = { value: number };
@@ -84,9 +85,11 @@ type ShenaiSdk = {
 };
 
 export function ScanStep({
-  provider, onBack, onDone, onSkip,
-}: { provider: ScanProvider; onBack: () => void; onDone: (scanToken: string, needsBreath: boolean) => void; onSkip: (failed: boolean) => void }) {
+  provider, onBack, onDone, onSkip, sex,
+}: { provider: ScanProvider; onBack: () => void; onDone: (scanToken: string) => void; onSkip: () => void; sex: string | null }) {
   const seconds = SCAN_SECONDS[provider];
+  const still = byGender(sex, "quieto", "quieta", "sin moverte");
+  const UNCLEAR = unclearText(still);
   const [status, setStatus] = useState<Status>({ kind: "intro" });
   const videoRef = useRef<HTMLVideoElement>(null);
   const cleanupRef = useRef<() => void>(() => {});
@@ -313,7 +316,7 @@ export function ScanStep({
     return (
       <Screen
         top={<TopBar progress={0.94} label="Opcional" />}
-        footer={<PrimaryButton onClick={() => onDone(status.token, !respiratory && !status.readings.breathEstimated)}>Continuar <ArrowRight /></PrimaryButton>}
+        footer={<PrimaryButton onClick={() => onDone(status.token)}>Continuar <ArrowRight /></PrimaryButton>}
       >
         <div className="flex flex-1 flex-col items-center justify-center pb-10 text-center">
           <span className="flex size-20 items-center justify-center rounded-full bg-[#e5f8ef] text-[#087748] motion-safe:animate-[pop_420ms_cubic-bezier(0.23,1,0.32,1)]">
@@ -343,7 +346,7 @@ export function ScanStep({
         scanning ? (
           <button
             type="button"
-            onClick={() => { stopAll(); onSkip(false); }}
+            onClick={() => { stopAll(); onSkip(); }}
             className="press w-full rounded-full border-[1.5px] border-[var(--line)] py-3.5 text-[13.5px] font-bold text-[var(--muted)]"
           >
             Cancelar y omitir
@@ -351,7 +354,7 @@ export function ScanStep({
         ) : (
           status.kind === "failed" ? (
             <div className="flex flex-col gap-2.5">
-              <PrimaryButton onClick={() => onSkip(true)}>Continuar sin este paso</PrimaryButton>
+              <PrimaryButton onClick={onSkip}>Continuar sin este paso</PrimaryButton>
               <button type="button" onClick={start} className="press w-full rounded-full border-[1.5px] border-[var(--line)] bg-white py-3.5 text-[14px] font-bold text-[var(--navy)]">
                 Intentar de nuevo
               </button>
@@ -359,16 +362,17 @@ export function ScanStep({
           ) : (
             <>
               <PrimaryButton onClick={start}>Escanear mi rostro ({seconds} segundos)</PrimaryButton>
-              <TextButton onClick={() => onSkip(false)}>Omitir este paso</TextButton>
+              <TextButton onClick={onSkip}>Omitir este paso</TextButton>
             </>
           )
         )
       }
     >
       {scanning && provider === "shenai" ? (
-        <ShenaiView finishing={status.kind === "finishing"} loading={loading} />
+        <ShenaiView still={still} finishing={status.kind === "finishing"} loading={loading} />
       ) : scanning ? (
         <ScanningView
+          still={still}
           media={<video ref={videoRef} muted playsInline className="size-full -scale-x-100 object-cover" />}
           progress={progress}
           elapsed={status.kind === "scanning" ? status.elapsed : seconds}
@@ -431,11 +435,11 @@ export function ScanStep({
 // la vista (≈240 px de barra superior, texto y botón).
 const LOADING_STEPS = ["Conectando con Shen.AI", "Cargando el motor de medición", "Preparando los modelos de lectura", "Activando tu cámara"];
 
-function ShenaiView({ finishing, loading }: { finishing: boolean; loading: { step: number; pct: number | null } | null }) {
+function ShenaiView({ still, finishing, loading }: { still: string; finishing: boolean; loading: { step: number; pct: number | null } | null }) {
   return (
     <div className="flex flex-col items-center pt-1">
       <p aria-live="polite" className="text-center text-[13px] leading-snug font-semibold text-[var(--navy)]">
-        {finishing ? "¡Listo! Estamos preparando tu lectura…" : loading ? "Estamos preparando tu escaneo…" : "Sigue las indicaciones en pantalla y mantente quiet@ hasta terminar."}
+        {finishing ? "¡Listo! Estamos preparando tu lectura…" : loading ? "Estamos preparando tu escaneo…" : `Sigue las indicaciones en pantalla y mantente ${still} hasta terminar.`}
       </p>
       <div className="relative mt-3 w-full overflow-hidden rounded-[22px] bg-[#2b2b2b]" style={{ height: "clamp(340px, calc(100dvh - 240px), 720px)" }}>
         <canvas id={SHENAI_CANVAS} className="block size-full" />
@@ -500,8 +504,8 @@ const STAGES = [
 const OVAL = "M50 2 A48 63 0 1 1 50 128 A48 63 0 1 1 50 2";
 
 function ScanningView({
-  media, progress, elapsed, seconds, hint, finishing,
-}: { media: React.ReactNode; progress: number; elapsed: number; seconds: number; hint: Hint | null; finishing: boolean }) {
+  still, media, progress, elapsed, seconds, hint, finishing,
+}: { still: string; media: React.ReactNode; progress: number; elapsed: number; seconds: number; hint: Hint | null; finishing: boolean }) {
   const phase = finishing ? "Preparando tu lectura…" : PHASES.find((p) => progress < p.until)!.text;
   const needsFace = !finishing && hint !== null;
   const faceFound = !needsFace;
@@ -529,7 +533,7 @@ function ScanningView({
         </span>
         <div className="min-w-0">
           <div className="text-[15px] leading-tight font-extrabold">
-            {finishing ? "¡Listo! Ya puedes moverte" : hint ? hint.title : "Mantente quiet@ y respira con normalidad"}
+            {finishing ? "¡Listo! Ya puedes moverte" : hint ? hint.title : `Mantente ${still} y respira con normalidad`}
           </div>
           <div className={cx("mt-0.5 text-[12px] leading-snug", needsFace ? "text-[#8a6412]" : "text-[#d7bccb]")}>
             {finishing ? "Estamos preparando tu lectura." : hint ? hint.detail : "No hables ni muevas la cabeza hasta terminar."}

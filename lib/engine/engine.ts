@@ -1,3 +1,4 @@
+import { byGender } from "../gender";
 import { BRAND } from "../brand";
 import { GOAL_LABELS, type Answers, type GoalId, type MetricId } from "./answers";
 import { describeBiometrics, respiratoryElevated, respiratoryStressBoost, stressElevated, type BiometricInput, type BiometricReading } from "./biometrics";
@@ -42,7 +43,7 @@ export type EngineResult = {
   biometric: BiometricReading | null;
   // Estrés y recuperación según las respuestas. Los resultados guardados antes del 2026-12-23 no lo traen.
   lifestyle?: LifestyleReading | null;
-  // Calma y respiración aproximadas (pulso o respiración guiada) cuando el escaneo no las midió.
+  // Calma y respiración aproximadas con el pulso cuando el escaneo no las midió.
   estimates?: BodyEstimates | null;
   recommendations: Recommendation[];
 };
@@ -114,7 +115,7 @@ export function buildHabits(a: Answers): Habit[] {
           benefit: "El movimiento mejora tu energía, tu ánimo y tu descanso, y cuida tus articulaciones.",
         }
       : {
-          title: "Sigue activo y suma fuerza",
+          title: byGender(a.biologicalSex, "Sigue activo y suma fuerza", "Sigue activa y suma fuerza", "Sigue en movimiento y suma fuerza"),
           detail: "Combina actividad aeróbica con ejercicios de fuerza al menos dos días por semana, si no tienes alguna contraindicación.",
           benefit: "La fuerza protege tus músculos y articulaciones y te ayuda a mantenerte con energía.",
         },
@@ -188,7 +189,7 @@ export function buildAnalysisSummary(a: Answers, areas: WellnessArea[]): string[
     `Tu resultado sugiere concentrar tus primeros esfuerzos en ${topAreas}. Como tu objetivo principal es ${GOAL_LABELS[a.primaryGoal].toLowerCase()}, atender estas áreas de manera conjunta puede ayudarte a construir una rutina más equilibrada y sostenible.`,
   ];
   if (a.metrics.energy >= 2) {
-    paragraphs.push("La frecuencia de cansancio que reportaste merece atención. Un descanso suficiente, horarios regulares de alimentación, movimiento cotidiano e hidratación constante suelen ser una base más útil que depender de soluciones rápidas para obtener energía.");
+    paragraphs.push("Tu nivel de cansancio merece atención. Un descanso suficiente, horarios regulares de alimentación, movimiento cotidiano e hidratación constante suelen ser una base más útil que depender de soluciones rápidas para obtener energía.");
   }
   if (a.metrics.stress >= 2 || a.metrics.sleep >= 2) {
     paragraphs.push("La tensión y el descanso pueden influirse mutuamente. Conviene establecer una hora habitual para dormir, reducir estimulantes al final del día e incluir pausas breves de recuperación para favorecer un sueño más reparador.");
@@ -219,7 +220,7 @@ export function buildMedicalAttention(a: Answers): MedicalAttention | null {
     return { title: "Consulta a tu equipo médico antes de elegir", detail: `Si existe cáncer activo o tratamiento oncológico, ${BRAND.name} no muestra suplementos automáticos para evitar interferencias con tu atención.`, critical: true };
   }
   if (c.has("heart") || c.has("kidney") || c.has("liver") || c.has("eating-risk") || m.has("anticoagulant") || m.has("immunosuppressant") || m.has("surgery")) {
-    return { title: "Coordina esta orientación con tu profesional", detail: "Por una de tus respuestas, conviene integrar estas sugerencias con el seguimiento que ya recibes y revisar posibles interacciones." };
+    return { title: "Coordina esta orientación con tu profesional", detail: "Por tu perfil, conviene integrar estas sugerencias con el seguimiento que ya recibes y revisar posibles interacciones." };
   }
   if (c.has("diabetes") || c.has("prediabetes") || m.has("antidiabetic") || m.has("antihypertensive") || m.has("thyroid")) {
     return { title: "Integra estas sugerencias a tu seguimiento", detail: "Si utilizas medicamentos de forma regular, comparte estas opciones con el profesional que da seguimiento a tu bienestar." };
@@ -227,13 +228,13 @@ export function buildMedicalAttention(a: Answers): MedicalAttention | null {
   return null;
 }
 
-export function calculateResult(a: Answers, catalog: EngineProduct[], biometricInput: BiometricInput | null = null, guidedBreathBpm: number | null = null): EngineResult {
+export function calculateResult(a: Answers, catalog: EngineProduct[], biometricInput: BiometricInput | null = null): EngineResult {
   const habits = buildHabits(a);
   const areas = buildAreas(a);
   const analysisSummary = buildAnalysisSummary(a, areas);
   const medicalAttention = buildMedicalAttention(a);
   const biometric = describeBiometrics(biometricInput);
-  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric, lifestyle: describeLifestyle(a, biometric), estimates: describeEstimates(biometric, biometricInput?.pulse ?? null, guidedBreathBpm) };
+  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric, lifestyle: describeLifestyle(a, biometric), estimates: describeEstimates(biometric, biometricInput?.pulse ?? null) };
 
   const stop = (headline: string, explanation: string, reviewNotes: string[] = []): EngineResult => ({
     ...base, lifestyle: null, estimates: null, stopped: true, headline, explanation, reviewNotes, recommendations: [],
@@ -378,8 +379,8 @@ export function calculateResult(a: Answers, catalog: EngineProduct[], biometricI
     headline: recommendations.length > 0 ? "Tu evaluación personalizada está lista" : "Tu evaluación sugiere una orientación más individual",
     explanation:
       recommendations.length > 0
-        ? "Con base en tus respuestas identificamos las áreas que hoy merecen mayor atención y preparamos una orientación práctica para ti."
-        : "Tus respuestas requieren una revisión cuidadosa. Primero encontrarás hábitos y áreas de oportunidad; no mostraremos productos cuando no exista una opción adecuada.",
+        ? "Identificamos las áreas que hoy merecen mayor atención y preparamos una orientación práctica para ti."
+        : "Tu perfil requiere una revisión cuidadosa. Primero encontrarás hábitos y áreas de oportunidad; no mostraremos productos cuando no exista una opción adecuada.",
     reviewNotes,
     recommendations,
   };

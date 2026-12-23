@@ -35,7 +35,7 @@ function sequencesFor(saved: SubmitResult): Sequences {
 
 function titlesFor(saved: SubmitResult): Record<string, string> {
   return {
-    recap: "Lo que nos contaste",
+    recap: "Tu punto de partida",
     areas: "Tu resumen de bienestar",
     biometric: saved.result.biometric ? "Tu panel de mediciones" : "Tu panel de bienestar",
     analysis: "¿Qué significa tu resultado?",
@@ -200,7 +200,7 @@ function ActOne({ draft, name, seq }: { draft: Draft; name: string; seq: string[
       <Card className="mt-5">
         <ListenButton section="recap" sequence={seq} />
         <p className="mt-4 text-[14.5px] leading-[1.65] text-[#4a4547] first:mt-0">
-          Nos dijiste que tu prioridad hoy es <strong className="text-[var(--navy)]">{r.primary}</strong>
+          Tu prioridad hoy es <strong className="text-[var(--navy)]">{r.primary}</strong>
           {r.secondaryClause}. {r.closing}
         </p>
         <p className="mt-3.5 text-[14.5px] leading-[1.65] text-[#4a4547]">
@@ -210,7 +210,7 @@ function ActOne({ draft, name, seq }: { draft: Draft; name: string; seq: string[
       </Card>
       <div className="mt-4 flex items-center gap-2 text-[12px] text-[var(--muted)]">
         <span className="text-[var(--green)]"><CheckIcon size={14} /></span>
-        Tu esfuerzo por contestar con honestidad es lo que hace posible esto.
+        Cada paso que das por tu bienestar cuenta.
       </div>
       <p className="mt-6 text-center text-[13px] font-semibold text-[var(--blue)]">{r.next} ↓</p>
     </div>

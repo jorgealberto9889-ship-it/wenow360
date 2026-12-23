@@ -18,7 +18,7 @@ export default async function Restablecer({ params }: { params: Promise<{ token:
   return (
     <>
       <h1 className="mt-3 text-[23px] font-extrabold tracking-[-0.015em] text-[var(--navy)]">
-        {link.isNew ? `¡Bienvenid@, ${first}!` : "Elige tu nueva contraseña"}
+        {link.isNew ? `¡Te damos la bienvenida, ${first}!` : "Elige tu nueva contraseña"}
       </h1>
       <p className="mt-1.5 text-[13.5px] leading-normal text-[var(--muted)]">
         {link.isNew ? "Crea tu contraseña para entrar a tu portal de WeNow 360." : `Hola ${first}, escribe tu nueva contraseña.`}

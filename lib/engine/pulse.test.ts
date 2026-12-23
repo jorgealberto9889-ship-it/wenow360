@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describeBiometrics } from "./biometrics";
-import { analyzeBeats, breathFromTaps, describeEstimates } from "./pulse";
+import { analyzeBeats, describeEstimates } from "./pulse";
 
 // Latidos simulados: pulso base con un vaivén respiratorio de amplitud conocida y ruido repetible.
 function beats(bpm: number, breath: number, amp: number, noise = 5) {
@@ -35,24 +35,13 @@ test("RMSSD conocido: latidos alternados de 800 y 840 ms dan 40 ms", () => {
   assert.equal(analyzeBeats(Array.from({ length: 70 }, (_, i) => (i % 2 ? 840 : 800))).rmssdMs, 40);
 });
 
-test("respiración guiada: toques cada 4 s son 15 rpm; datos absurdos no cuentan", () => {
-  assert.equal(breathFromTaps([0, 4000, 8000, 12000]), 15);
-  assert.equal(breathFromTaps([0, 4000]), null);
-  assert.equal(breathFromTaps([0, 200, 400, 600]), null);
-});
-
 test("solo pulso da un nivel de calma; nunca una respiración", () => {
-  const e = describeEstimates(bio(72), null, null)!;
+  const e = describeEstimates(bio(72), null)!;
   assert.deepEqual([e.calm!.label, e.calm!.source, e.breath], ["Media", "pulse", null]);
-  assert.equal(describeEstimates(bio(60), null, null)!.calm!.label, "Alta");
-  assert.equal(describeEstimates(bio(95), null, null)!.calm!.label, "Baja");
+  assert.equal(describeEstimates(bio(60), null)!.calm!.label, "Alta");
+  assert.equal(describeEstimates(bio(95), null)!.calm!.label, "Baja");
 });
 
 test("lo medido por Shen.AI siempre tiene prioridad sobre lo estimado", () => {
-  assert.equal(describeEstimates(bio(72, { respiratoryRateBpm: 16, parasympatheticActivity: 55 }), { rmssdMs: 40, breathBpm: 12 }, 14), null);
-});
-
-test("sin escaneo se conserva la respiración guiada", () => {
-  const e = describeEstimates(null, null, 16)!;
-  assert.deepEqual([e.calm, e.breath!.bpm, e.breath!.source], [null, 16, "guided"]);
+  assert.equal(describeEstimates(bio(72, { respiratoryRateBpm: 16, parasympatheticActivity: 55 }), { rmssdMs: 40, breathBpm: 12 }), null);
 });

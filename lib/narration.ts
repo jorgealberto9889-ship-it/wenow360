@@ -45,7 +45,7 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
       const r = recap(draft, name);
       return [
         r.first ? `Hola, ${r.first}.` : "Hola.",
-        `Nos dijiste que tu prioridad hoy es ${r.primary}${r.secondaryClause}. ${r.closing}`,
+        `Tu prioridad hoy es ${r.primary}${r.secondaryClause}. ${r.closing}`,
         `${r.notes}${r.outro}`,
         `${r.next} Toca «${panelCta(result) ?? "Ver lo que encontramos"}» para continuar.`,
       ];
@@ -60,10 +60,9 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
       const { biometric, lifestyle, estimates } = result;
       if (!biometric && !lifestyle) return [];
       const perceived = biometric?.values?.stressIndex == null ? lifestyle : null;
-      const estimated = Boolean(perceived || estimates);
       const { items, note } = biometric ? biometricInsights(biometric, draft) : { items: [], note: null };
       return [
-        `Este es tu panel de ${biometric ? "mediciones" : "bienestar"}. ${estimated ? "Incluye valores estimados. " : ""}Es orientativo y no reemplaza un estudio clínico.`,
+        `Este es tu panel de ${biometric ? "mediciones" : "bienestar"}. Es orientativo y no reemplaza un estudio clínico.`,
         ...items.map((i) => `${i.label}: ${i.reading.toLowerCase()}. ${i.what} ${i.context}`),
         ...(note ? [note] : []),
         ...(perceived ? lifestyleInsights(perceived) : []),

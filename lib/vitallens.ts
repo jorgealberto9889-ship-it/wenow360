@@ -186,7 +186,6 @@ export async function finishScanSession(sessionId: string, reading: ClientReadin
       hrv: accepted.hrvSdnnMs !== null || accepted.hrvLnrmssdMs !== null,
       stress: accepted.stressIndex !== null,
       parasympathetic: accepted.parasympatheticActivity !== null,
-      breathEstimated: accepted.pulse?.breathBpm != null,
     },
   };
 }

@@ -44,7 +44,7 @@ export async function submitAssessment(input: Submission): Promise<SubmitResult>
     input.scanToken ? verifyScanToken(input.scanToken) : Promise.resolve(null),
   ]);
 
-  const result = calculateResult(input.answers, catalog, biometric, input.guidedBreathBpm ?? null);
+  const result = calculateResult(input.answers, catalog, biometric);
   const completedAt = new Date().toISOString();
 
   const ids = result.recommendations.map((r) => r.productId);

@@ -7,6 +7,7 @@ import { classifyBreath, type BiometricReading, type QualitativeReading } from "
 export type PulseDetail = { rmssdMs: number | null; breathBpm: number | null };
 export type BodyEstimates = {
   calm: { label: "Alta" | "Media" | "Baja"; source: "beats" | "pulse"; context: string } | null;
+  // «guided» solo existe en resultados guardados el 2026-12-23, cuando se contaba con toques.
   breath: { bpm: number; source: "beats" | "guided"; reading: QualitativeReading } | null;
 };
 
@@ -52,15 +53,7 @@ function breathFromBeats(durations: number[]): number | null {
   return Math.round(peak.bpm);
 }
 
-// Respiración guiada: la persona toca al iniciar cada inhalación. `taps` en milisegundos.
-export const BREATH_RANGE = [4, 40] as const;
-export function breathFromTaps(taps: number[]): number | null {
-  if (taps.length < 3) return null;
-  const bpm = Math.round(((taps.length - 1) * 60000) / (taps[taps.length - 1] - taps[0]));
-  return bpm >= BREATH_RANGE[0] && bpm <= BREATH_RANGE[1] ? bpm : null;
-}
-
-export function describeEstimates(bio: BiometricReading | null, detail: PulseDetail | null, guidedBreathBpm: number | null): BodyEstimates | null {
+export function describeEstimates(bio: BiometricReading | null, detail: PulseDetail | null): BodyEstimates | null {
   const hr = bio?.values.heartRateBpm ?? null;
   const rmssd = detail?.rmssdMs ?? null;
   let calm: BodyEstimates["calm"] = null;
@@ -73,8 +66,8 @@ export function describeEstimates(bio: BiometricReading | null, detail: PulseDet
         : "Tu cuerpo parece estar más activo que en calma. Unos minutos de respiración lenta pueden ayudarte.",
     };
   }
-  const bpm = bio?.values.respiratoryRateBpm != null ? null : (guidedBreathBpm ?? detail?.breathBpm ?? null);
+  const bpm = bio?.values.respiratoryRateBpm != null ? null : (detail?.breathBpm ?? null);
   const reading = classifyBreath(bpm);
-  const breath = bpm !== null && reading ? { bpm, source: guidedBreathBpm !== null ? ("guided" as const) : ("beats" as const), reading } : null;
+  const breath = bpm !== null && reading ? { bpm, source: "beats" as const, reading } : null;
   return calm || breath ? { calm, breath } : null;
 }
