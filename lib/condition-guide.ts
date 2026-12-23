@@ -251,7 +251,7 @@ export const REVIEW: Review[] = [
     say: "Con epilepsia o convulsiones prefiero no sugerirte productos por mi cuenta: varios ingredientes relajantes, estimulantes y el cannabidiol pueden cambiar el efecto del tratamiento. No suspendas tu medicamento y revisa cualquier suplemento con neurología. Si quieres, te digo qué ingredientes trae el producto que te interese para que lo consultes.",
   },
   {
-    kind: "review", match: /lupus|autoinmun|esclerosis|crohn|colitis ulcer|trasplant|inmunosupres/,
+    kind: "review", match: /lupus|psoria|vitiligo|hashimoto|autoinmun|esclerosis|crohn|colitis ulcer|trasplant|inmunosupres/,
     say: "En tu caso prefiero no sugerirte productos por mi cuenta: varios de los nuestros estimulan las defensas, y eso puede no convenir con una enfermedad autoinmune, un trasplante o su tratamiento. Revísalo antes con quien lleva tu caso. Si quieres, te digo qué ingredientes trae el producto que te interese para que lo consultes.",
   },
   {
@@ -268,7 +268,7 @@ export const EXCLUSIONS: [RegExp, string[]][] = [
   [/higado|hepat|cirros/, ["green-plus", "antiox", "regenerex", "resnad", "collagen-man", "endo", "neuro-chai", "nk-plus", "active-burn"]],
   [/gastritis|acidez|reflujo|ulcera|agruras/, ["purebody", "active-burn", "regenerex", "synergy"]],
   [/colitis|(colon|intestino) irritable|colon inflamado/, ["purebody"]],
-  [/artritis reumatoide|psoria/, ["transfactor"]],
+  [/artritis reumatoide/, ["transfactor"]],
   [/anticoagul|warfarin|acenocumar|sintrom|clopidogrel|rivaroxaban|xarelto|apixaban|eliquis/, ["green-plus", "nutriday-red", "nutriday-brown", "antiox", "regenerex", "resnad", "collagen-man", "synergy", "endo"]],
   [/(cirugia|operacion|me (van a )?operan?)/, ["regenerex", "resnad", "nk-plus", "synergy", "neuro-chai", "endo"]],
   [/(tratamiento|terapia|reemplazo) hormonal|anticonceptiv|estrogeno|cancer de mama/, ["collagen-woman"]],
@@ -298,6 +298,13 @@ export const excludedIn = (text: string) => {
   const t = plain(text);
   return new Set(EXCLUSIONS.filter(([re]) => mentions(t, re)).flatMap(([, ids]) => ids));
 };
+
+/** Aviso para el modelo con los productos que no debe sugerir; vale también cuando el padecimiento no está en la lista. */
+export function excludedText(asked: string, products: { id: string; name: string }[]) {
+  const ids = excludedIn(asked);
+  const names = products.filter((p) => ids.has(p.id)).map((p) => p.name);
+  return names.length ? `NO SUGIERAS (no convienen con lo que contó la persona): ${names.join(", ")}.\n\n` : "";
+}
 
 function sexIn(t: string): "male" | "female" | null {
   const male = /soy (un )?hombre|\b(esposo|marido|novio|papa|abuelo|hermano)\b|prostat|erecc|erectil|esperma/.test(t);

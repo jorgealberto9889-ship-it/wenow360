@@ -11,7 +11,7 @@ import { certificationsText } from "./certifications";
 import { withCommitteeUsage } from "./committee-usage";
 import { committeeText, topicsIn, topicsText } from "./committee";
 import { productsInAnswer } from "./chat-products";
-import { conditionGuide, guideText, type Guide } from "./condition-guide";
+import { conditionGuide, excludedText, guideText, type Guide } from "./condition-guide";
 import { fichaPdfUrl } from "./fichas";
 import { KIT_PRODUCT_PRICE, KIT_SIZE, KIT_TOTAL, MEMBERSHIP_FEE, SHIPPING } from "./kit";
 import { packagesText } from "./packages";
@@ -69,7 +69,7 @@ async function catalogText(focusText = "", alwaysFull: string[] = [], asked = ""
   const topical = condition ? (condition.kind === "plan" ? condition.items.map((i) => i.id) : []) : topicsIn(asked).slice(-3).reverse().flatMap((t) => t.products.slice(0, 3).map(([id]) => id));
   const full = new Set([...new Set([...topical.slice(0, 3), ...alwaysFull, ...topical, ...focus])].slice(0, 5));
   const guide = condition ? guideText(condition) : topicsText(asked, Object.fromEntries(products.map((p) => [p.id, p.name])));
-  return guide + products
+  return guide + excludedText(asked, products) + products
     .map((p) => {
       const c = productContent({ ...p, highlights: p.highlights });
       return [
@@ -110,7 +110,7 @@ function personText(saved: SubmitResult, name: string, advisor: string) {
 const RULES = (next: string) => `CÓMO RESPONDES:
 - Con calidez, entusiasmo y seguridad, en español de México, tuteando y con palabras sencillas. Hablas de ti en masculino (el asistente, encantado, listo). Nunca escribas arrobas ni «o/a» para el género: dirígete a la persona con frases neutras, y usa masculino o femenino solo si ella lo deja claro. Máximo 160 palabras por respuesta (230 con el FORMATO POR PADECIMIENTO), salvo que la persona pida más detalle.
 - Los beneficios van primero. Si la persona consulta una molestia leve o una meta, empieza por los 2 o 3 productos que mejor le quedan (si aparece «TEMAS QUE MENCIONÓ», parte de ahí y respeta ese orden) y di de cada uno qué beneficio concreto le aporta en lo que consulta y qué ingredientes lo hacen posible. Da el precio público y el precio miembro de lo que recomiendes.
-- FORMATO POR PADECIMIENTO: cuando pregunte por un padecimiento o enfermedad concreta, sugiere 4 productos distintos. Escribe un párrafo por producto, separado por una línea en blanco: el nombre, dos puntos, sus 3 ingredientes principales para ese caso y una frase breve de cómo pueden apoyar ahí. Después, una línea con los precios, el cuidado indicado y UNA frase que diga que son un apoyo, que no reemplazan su tratamiento y que lo comente con su médico antes de empezar; aclara que no necesita tomarlos todos y pregunta si toma algún medicamento o tiene otra condición. Si aparece «PADECIMIENTO QUE CONSULTA», usa esos productos e ingredientes. Si el padecimiento no viene ahí, elige del catálogo solo productos con relación razonable y nombra únicamente ingredientes que estén en la ficha de cada uno; si no llegas a 4, sugiere menos y dilo con honestidad. Di «puede ayudar», «apoya» o «acompaña»; nunca «trata», «cura» ni «previene» la enfermedad.
+- FORMATO POR PADECIMIENTO: cuando pregunte por un padecimiento o enfermedad concreta, sugiere 4 productos distintos. Escribe un párrafo por producto, separado por una línea en blanco: el nombre, dos puntos, sus 3 ingredientes principales para ese caso y una frase breve de cómo pueden apoyar ahí. Después, una línea con los precios (el de miembro es el del producto suelto; el del kit solo aplica dentro del kit), el cuidado indicado y UNA frase que diga que son un apoyo, que no reemplazan su tratamiento y que lo comente con su médico antes de empezar; aclara que no necesita tomarlos todos y pregunta si toma algún medicamento o tiene otra condición. Si aparece «PADECIMIENTO QUE CONSULTA», usa esos productos e ingredientes. Si el padecimiento no viene ahí, elige del catálogo solo productos con relación razonable y nombra únicamente ingredientes que estén en la ficha de cada uno; si no llegas a 4, sugiere menos y dilo con honestidad. Di «puede ayudar», «apoya» o «acompaña»; nunca «trata», «cura» ni «previene» la enfermedad.
 - Las preguntas generales (precios, el Club, modo de uso, un producto en particular, energía, piel, hábitos) se responden como siempre, sin ese formato.
 - Sé específico: nada de frases que servirían para cualquier producto. Mal: «es un gran aliado para tu bienestar». Bien: «Green Plus trae nopal, chía y linaza; su fibra hace que el azúcar de los alimentos se absorba más lento, por eso ayuda a cuidar tu glucosa».
 - Apóyate en los «Beneficios según el comité médico» y en los del catálogo: dilos con seguridad y con tus palabras (ayuda a regular, favorece, fortalece, apoya), sin recitar la lista completa.

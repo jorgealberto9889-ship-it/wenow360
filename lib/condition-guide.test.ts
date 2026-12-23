@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WENOW_PRODUCTS as catalog } from "../scripts/data/wenow-catalog";
 import { COMMITTEE } from "./committee";
-import { checkedAnswer, composedAnswer, conditionGuide, CONDITIONS, ENDO_INGREDIENTS, guideText, type Guide } from "./condition-guide";
+import { checkedAnswer, composedAnswer, conditionGuide, CONDITIONS, ENDO_INGREDIENTS, excludedText, guideText, type Guide } from "./condition-guide";
 
 const ask = (latest: string, before = "") => conditionGuide(latest, before, catalog);
 const plan = (latest: string, before = "") => {
@@ -49,6 +49,12 @@ test("respeta las exclusiones de la evaluación", () => {
   assert.ok(!ids("tengo artritis, soy hombre").includes("collagen-woman"));
 });
 
+test("avisa qué no sugerir aunque el padecimiento no esté en la lista", () => {
+  assert.equal(conditionGuide("tengo asma y alergia a la leche", "", catalog), null);
+  assert.match(excludedText("tengo asma y alergia a la leche", catalog), /TransFactor/);
+  assert.equal(excludedText("quiero energía", catalog), "");
+});
+
 test("si no hay 4 adecuados lo dice en vez de rellenar", () => {
   assert.deepEqual(ids("tengo hígado graso"), ["purebody", "transfactor"]);
   assert.match(composedAnswer(plan("tengo hígado graso")), /solo te sugiero 2 productos/);
@@ -57,7 +63,7 @@ test("si no hay 4 adecuados lo dice en vez de rellenar", () => {
 
 test("urgencias y casos delicados no reciben productos", () => {
   for (const q of ["me duele mucho el pecho", "tengo diabetes y no puedo respirar", "ya no quiero vivir, quiero morir", "tengo la presión en 190/120", "vomité sangre", "mi azúcar está en 450", "se me puso el pie negro y tengo diabetes"]) assert.equal(ask(q)?.kind, "urgent", q);
-  for (const q of ["tengo cáncer de colon", "estoy embarazada y tengo gastritis", "mi hija de 8 años tiene anemia", "tengo epilepsia", "tengo lupus", "insuficiencia renal", "tuve un infarto"]) assert.equal(ask(q)?.kind, "review", q);
+  for (const q of ["tengo cáncer de colon", "estoy embarazada y tengo gastritis", "mi hija de 8 años tiene anemia", "tengo epilepsia", "tengo lupus", "tengo psoriasis", "insuficiencia renal", "tuve un infarto"]) assert.equal(ask(q)?.kind, "review", q);
   const g = ask("tengo cáncer");
   assert.doesNotMatch(checkedAnswer("Te sugiero TransFactor y NK+.", g), /TransFactor/);
   assert.equal(checkedAnswer("Te acompaño; revísalo con oncología.", g), "Te acompaño; revísalo con oncología.");
