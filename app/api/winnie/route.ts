@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { askGemini, assistantEnabled, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
+import { askedText, askGemini, assistantEnabled, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
 import { getPublicDistributor } from "@/lib/distributors";
 import { clientIp } from "@/lib/rate-limit";
 import { takeWinnieTurn } from "@/lib/winnie-public";
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     else turns.push({ ...t });
   }
   try {
-    const answer = await askGemini(await publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" ")), turns, "winnie_publico");
+    const answer = await askGemini(await publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns)), turns, "winnie_publico");
     after(() => reportSuccess("winnie"));
     return Response.json({ answer });
   } catch (e) {
