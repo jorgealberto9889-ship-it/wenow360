@@ -5,10 +5,12 @@ import type { SubmitResult } from "@/lib/assessments";
 import { winnieGreeting, quickAnswers } from "./winnie";
 import { useNarration } from "./narration";
 import type { Distributor } from "./questions";
+import type { ChatProduct } from "@/lib/chat-products";
+import { plain, RichAnswer, scrollChat, useChatViewport } from "./chat-ui";
 import { cx, noAutofill } from "./ui";
 import { OPEN_WINNIE_EVENT, WinnieOrb } from "./winnie-orb";
 
-type Message = { role: "user" | "model"; content: string; audio?: string };
+type Message = { role: "user" | "model"; content: string; audio?: string; products?: ChatProduct[] };
 
 // Tarjeta para abrir a Winnie desde el contenido (cerca de la oferta).
 export function WinnieInvite({ advisor }: { advisor: string }) {
@@ -62,8 +64,8 @@ function silentWav() {
 }
 
 export function Assistant({
-  token, saved, name, distributor, voiceEnabled,
-}: { token: string; saved: SubmitResult; name: string; distributor: Distributor; voiceEnabled: boolean }) {
+  token, saved, name, distributor, voiceEnabled, storeToken,
+}: { token: string; storeToken: string | null; saved: SubmitResult; name: string; distributor: Distributor; voiceEnabled: boolean }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -74,6 +76,7 @@ export function Assistant({
   const [listening, setListening] = useState(false);
   // Winnie solo aparece tras interactuar (Acto 3), nunca en el render del servidor.
   const [micSupported] = useState(() => getRecognition() !== null);
+  const viewport = useChatViewport(open);
   const listRef = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const recognition = useRef<SpeechRecognitionLike | null>(null);
@@ -90,7 +93,7 @@ export function Assistant({
   }, []);
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+    scrollChat(listRef.current, !sending && messages.at(-1)?.role === "model");
   }, [messages, sending]);
 
   useEffect(() => {
@@ -153,9 +156,9 @@ export function Assistant({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token, message }),
       });
-      const body = (await res.json().catch(() => ({}))) as { answer?: string; id?: string; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { answer?: string; id?: string; products?: ChatProduct[]; error?: string };
       const url = body.id && voiceEnabled ? speechUrl(`m=${body.id}`) : undefined;
-      setMessages((m) => [...m, { role: "model", content: body.answer ?? body.error ?? "No pude responder en este momento.", audio: url }]);
+      setMessages((m) => [...m, { role: "model", content: body.answer ?? body.error ?? "No pude responder en este momento.", audio: url, products: body.products }]);
       if (url && autoVoice) play(url);
     } catch {
       setMessages((m) => [...m, { role: "model", content: "No pude conectarme. Revisa tu conexión e intenta de nuevo." }]);
@@ -221,11 +224,11 @@ export function Assistant({
       )}
 
       {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(56,56,56,0.35)]" onClick={close}>
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(56,56,56,0.35)]" style={viewport.style} onClick={close}>
           <div
             role="dialog" aria-modal="true" aria-label="Winnie, asistente virtual de WeNow"
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[24px] bg-[var(--bg)] shadow-[0_-12px_40px_rgba(56,56,56,0.2)] motion-safe:animate-[sheet_240ms_cubic-bezier(0.23,1,0.32,1)]"
+            className={cx(viewport.keyboard ? "h-full" : "h-[85dvh]", "flex w-full max-w-[440px] flex-col rounded-t-[24px] bg-[var(--bg)] shadow-[0_-12px_40px_rgba(56,56,56,0.2)] motion-safe:animate-[sheet_240ms_cubic-bezier(0.23,1,0.32,1)]")}
           >
             <header className="flex items-center gap-3 border-b border-[var(--line)] px-5 pt-4 pb-3">
               <WinnieOrb size={40} animated={playing !== null} />
@@ -266,10 +269,14 @@ export function Assistant({
                   ))}
                 </div>
               )}
-              <div className="mt-3 flex flex-col gap-2.5">
-                {messages.map((m, i) => (
-                  <Bubble key={i} role={m.role} content={m.content} audio={m.audio} playing={playing} onPlay={play} />
-                ))}
+              <div data-mensajes className="mt-3 flex flex-col gap-2.5">
+                {messages.map((m, i) =>
+                  m.products?.length ? (
+                    <RichAnswer key={i} content={m.content} products={m.products} onAsk={(q) => void ask(q)} storeHref={storeToken ? (id) => `/tienda/${storeToken}/${id}` : undefined} />
+                  ) : (
+                    <Bubble key={i} role={m.role} content={m.content} audio={m.audio} playing={playing} onPlay={play} />
+                  ),
+                )}
                 {sending && (
                   <div className="flex w-16 items-center justify-center gap-1 rounded-2xl rounded-tl-md bg-white py-3 ring-1 ring-[var(--line)]" aria-label="Escribiendo">
                     {[0, 1, 2].map((d) => (
@@ -298,9 +305,9 @@ export function Assistant({
                 <textarea
                   value={draft} onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHARS))} rows={1}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(draft); } }}
-                  placeholder={listening ? "Te escucho…" : micSupported ? "Escribe o toca el micrófono…" : "Escribe tu pregunta…"} aria-label="Tu pregunta"
+                  placeholder={listening ? "Te escucho…" : "Escribe tu pregunta…"} aria-label="Tu pregunta"
                   {...noAutofill} name="celia-pregunta" autoCorrect="on" autoCapitalize="sentences" spellCheck enterKeyHint="send"
-                  className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border-[1.5px] border-[var(--line)] bg-white px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--blue)]"
+                  className="max-h-28 min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border-[1.5px] border-[var(--line)] bg-white px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--blue)]"
                 />
                 <button type="button" onClick={() => void ask(draft)} disabled={!draft.trim() || sending} aria-label="Enviar" className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--blue)] text-white disabled:bg-[#bdb5b9]">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M4 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -316,8 +323,6 @@ export function Assistant({
     </>
   );
 }
-
-export const plain = (t: string) => t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*-]\s+/gm, "• ").replace(/[*#]/g, "");
 
 export function Bubble({ role, content, audio, playing, onPlay }: { role: Message["role"]; content: string; audio?: string; playing: string | null; onPlay: (url: string) => void }) {
   const isPlaying = audio !== undefined && playing === audio;

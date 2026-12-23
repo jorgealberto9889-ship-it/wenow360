@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { askedText, askGemini, assistantEnabled, guideFor, history, MAX_MESSAGE_CHARS, MAX_QUESTIONS, questionsAsked, systemPrompt } from "@/lib/assistant";
+import { askedText, askGemini, assistantEnabled, cardsFor, guideFor, history, MAX_MESSAGE_CHARS, MAX_QUESTIONS, questionsAsked, systemPrompt } from "@/lib/assistant";
 import { checkedAnswer } from "@/lib/condition-guide";
 import { verifyResultToken } from "@/lib/result-link";
 import { loadSavedResult } from "@/lib/saved-result";
@@ -41,7 +41,8 @@ export async function POST(request: Request) {
       .insert(schema.assistantMessages)
       .values({ assessmentId, role: "model", content: answer })
       .returning({ id: schema.assistantMessages.id });
-    return Response.json({ answer, id: saved.id });
+    const products = data.saved.result.stopped ? [] : await cardsFor(answer, turns, guide);
+    return Response.json({ answer, id: saved.id, products });
   } catch (e) {
     after(() => reportFailure("winnie", e));
     console.error("assistant_failed", { message: (e as Error).message });

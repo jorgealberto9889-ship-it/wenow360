@@ -293,6 +293,12 @@ function mentions(text: string, re: RegExp) {
   return false;
 }
 
+/** Productos que no convienen con lo que la persona ha contado. */
+export const excludedIn = (text: string) => {
+  const t = plain(text);
+  return new Set(EXCLUSIONS.filter(([re]) => mentions(t, re)).flatMap(([, ids]) => ids));
+};
+
 function sexIn(t: string): "male" | "female" | null {
   const male = /soy (un )?hombre|\b(esposo|marido|novio|papa|abuelo|hermano)\b|prostat|erecc|erectil|esperma/.test(t);
   const female = /soy (una )?mujer|\b(esposa|novia|mama|abuela|hermana)\b|menopaus|bochorno|menstrua|ovario|\bsop\b/.test(t);
@@ -320,7 +326,7 @@ export function conditionGuide(latest: string, asked: string, products: Product[
   const topics = (inLatest.length ? inLatest : CONDITIONS.filter((c) => mentions(all, c.match))).slice(0, 3);
   if (!topics.length) return null;
 
-  const excluded = new Set(EXCLUSIONS.filter(([re]) => mentions(all, re)).flatMap(([, ids]) => ids));
+  const excluded = excludedIn(all);
   const sex = sexIn(all);
   if (sex === "male") excluded.add("collagen-woman");
   if (sex === "female") excluded.add("collagen-man");

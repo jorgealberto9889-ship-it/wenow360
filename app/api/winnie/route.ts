@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { askedText, askGemini, assistantEnabled, guideFor, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
+import { askedText, askGemini, assistantEnabled, cardsFor, guideFor, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
 import { checkedAnswer } from "@/lib/condition-guide";
 import { getPublicDistributor } from "@/lib/distributors";
 import { clientIp } from "@/lib/rate-limit";
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     const system = await publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" "), askedText(turns), guide);
     const answer = checkedAnswer(await askGemini(system, turns, "winnie_publico"), guide);
     after(() => reportSuccess("winnie"));
-    return Response.json({ answer });
+    return Response.json({ answer, products: await cardsFor(answer, turns, guide) });
   } catch (e) {
     after(() => reportFailure("winnie", e));
     console.error("winnie_public_failed", { message: (e as Error).message });

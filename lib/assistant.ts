@@ -10,6 +10,7 @@ import { BRAND } from "./brand";
 import { certificationsText } from "./certifications";
 import { withCommitteeUsage } from "./committee-usage";
 import { committeeText, topicsIn, topicsText } from "./committee";
+import { productsInAnswer } from "./chat-products";
 import { conditionGuide, guideText, type Guide } from "./condition-guide";
 import { fichaPdfUrl } from "./fichas";
 import { KIT_PRODUCT_PRICE, KIT_SIZE, KIT_TOTAL, MEMBERSHIP_FEE, SHIPPING } from "./kit";
@@ -184,6 +185,13 @@ export async function guideFor(turns: Turn[]): Promise<Guide | null> {
     .from(schema.products)
     .where(eq(schema.products.active, true));
   return conditionGuide(asked.at(-1) ?? "", asked.join(" . "), products);
+}
+
+// Productos que Winnie sugiere en su respuesta, con imagen y modo de uso para sus tarjetas.
+export async function cardsFor(answer: string, turns: Turn[], guide: Guide | null) {
+  const products = (await db.select().from(schema.products).where(eq(schema.products.active, true))).map(withCommitteeUsage);
+  const asked = turns.filter((t) => t.role === "user").map((t) => t.content).join(" . ");
+  return productsInAnswer(answer, asked, guide, products.map(({ id, name, imageUrl, usage }) => ({ id, name, imageUrl, usage })));
 }
 
 export async function history(assessmentId: string): Promise<Turn[]> {

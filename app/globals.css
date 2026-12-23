@@ -34,6 +34,15 @@ body {
   font-family: var(--font-sans);
 }
 
+/* iPhone amplía la pantalla al tocar un campo con letra menor a 16 px, y eso esconde los botones de al lado. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 .press {
   transition: transform 140ms ease, opacity 140ms ease;
 }

@@ -132,7 +132,7 @@ function ResultActs({ saved, draft, name, distributor, voice, seq, assistantToke
     );
   }
   const assistant = assistantToken ? (
-    <Assistant token={assistantToken} saved={saved} name={name} distributor={distributor} voiceEnabled={false} />
+    <Assistant token={assistantToken} saved={saved} name={name} distributor={distributor} voiceEnabled={false} storeToken={storeToken ?? null} />
   ) : null;
   if (act === 2) {
     return (

@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BRAND } from "@/lib/brand";
+import type { ChatProduct } from "@/lib/chat-products";
 import { Bubble } from "./assistant";
+import { RichAnswer, scrollChat, useChatViewport } from "./chat-ui";
 import type { Distributor } from "./questions";
 import { ArrowRight, cx, noAutofill } from "./ui";
 import { OPEN_WINNIE_EVENT, WinnieOrb } from "./winnie-orb";
 
-type Message = { role: "user" | "model"; content: string; error?: boolean };
+type Message = { role: "user" | "model"; content: string; error?: boolean; products?: ChatProduct[] };
 
 const MAX_CHARS = 500;
 const GREETING = `¡Hola! Soy ${BRAND.assistantName}, el asistente virtual de ${BRAND.shortName}. Te explico qué es ${BRAND.name}, cómo actúan los ingredientes de los productos y qué hábitos pueden ayudarte con lo que te preocupa. ¿En qué te ayudo?`;
@@ -24,11 +26,12 @@ export function WinniePublic({ distributor, onStart }: { distributor: Distributo
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const viewport = useChatViewport(open);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+    scrollChat(listRef.current, !sending && messages.at(-1)?.role === "model");
   }, [messages, sending]);
 
   useEffect(() => {
@@ -57,8 +60,8 @@ export function WinniePublic({ distributor, onStart }: { distributor: Distributo
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ message, history, distributor: distributor.slug }),
       });
-      const body = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
-      setMessages((m) => [...m, body.answer ? { role: "model", content: body.answer } : { role: "model", content: body.error ?? "No pude responder en este momento.", error: true }]);
+      const body = (await res.json().catch(() => ({}))) as { answer?: string; products?: ChatProduct[]; error?: string };
+      setMessages((m) => [...m, body.answer ? { role: "model", content: body.answer, products: body.products } : { role: "model", content: body.error ?? "No pude responder en este momento.", error: true }]);
     } catch {
       setMessages((m) => [...m, { role: "model", content: "No pude conectarme. Revisa tu conexión e intenta de nuevo.", error: true }]);
     } finally {
@@ -88,11 +91,11 @@ export function WinniePublic({ distributor, onStart }: { distributor: Distributo
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(56,56,56,0.35)] sm:items-end sm:justify-end sm:bg-transparent sm:p-6" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(56,56,56,0.35)] sm:items-end sm:justify-end sm:bg-transparent sm:p-6" style={viewport.style} onClick={() => setOpen(false)}>
           <div
             role="dialog" aria-modal="true" aria-label={`${BRAND.assistantName}, asistente virtual de ${BRAND.shortName}`}
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[24px] bg-[var(--bg)] shadow-[0_-12px_40px_rgba(56,56,56,0.2)] motion-safe:animate-[sheet_240ms_cubic-bezier(0.23,1,0.32,1)] sm:h-[min(640px,80dvh)] sm:rounded-[24px] sm:shadow-[0_24px_60px_rgba(56,56,56,0.28)] sm:ring-1 sm:ring-[var(--line)]"
+            className={cx(viewport.keyboard ? "h-full" : "h-[85dvh]", "flex w-full max-w-[440px] flex-col rounded-t-[24px] bg-[var(--bg)] shadow-[0_-12px_40px_rgba(56,56,56,0.2)] motion-safe:animate-[sheet_240ms_cubic-bezier(0.23,1,0.32,1)] sm:h-[min(640px,80dvh)] sm:rounded-[24px] sm:shadow-[0_24px_60px_rgba(56,56,56,0.28)] sm:ring-1 sm:ring-[var(--line)]")}
           >
             <header className="flex items-center gap-3 border-b border-[var(--line)] px-5 pt-4 pb-3">
               <WinnieOrb size={40} animated={sending} />
@@ -119,10 +122,14 @@ export function WinniePublic({ distributor, onStart }: { distributor: Distributo
                   ))}
                 </div>
               )}
-              <div className="mt-3 flex flex-col gap-2.5">
-                {messages.map((m, i) => (
-                  <Bubble key={i} role={m.role} content={m.content} playing={null} onPlay={() => {}} />
-                ))}
+              <div data-mensajes className="mt-3 flex flex-col gap-2.5">
+                {messages.map((m, i) =>
+                  m.products?.length ? (
+                    <RichAnswer key={i} content={m.content} products={m.products} onAsk={(q) => void ask(q)} />
+                  ) : (
+                    <Bubble key={i} role={m.role} content={m.content} playing={null} onPlay={() => {}} />
+                  ),
+                )}
                 {sending && (
                   <div className="flex w-16 items-center justify-center gap-1 rounded-2xl rounded-tl-md bg-white py-3 ring-1 ring-[var(--line)]" aria-label="Escribiendo">
                     {[0, 1, 2].map((d) => (
@@ -141,20 +148,20 @@ export function WinniePublic({ distributor, onStart }: { distributor: Distributo
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(draft); } }}
                   placeholder="Escribe tu pregunta…" aria-label="Tu pregunta"
                   {...noAutofill} name="winnie-pregunta" autoCorrect="on" autoCapitalize="sentences" spellCheck enterKeyHint="send"
-                  className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border-[1.5px] border-[var(--line)] bg-white px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--blue)]"
+                  className="max-h-28 min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border-[1.5px] border-[var(--line)] bg-white px-3.5 py-2.5 text-[14px] outline-none focus:border-[var(--blue)]"
                 />
                 <button type="button" onClick={() => void ask(draft)} disabled={!draft.trim() || sending} aria-label="Enviar" className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--blue)] text-white disabled:bg-[#bdb5b9]">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M4 12h14M12 5l7 7-7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </button>
               </div>
-              <div className={cx("mt-2.5 flex items-center justify-between gap-3", !distributor.whatsapp && "justify-end")}>
+              <div className={cx("mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5", !distributor.whatsapp && "justify-end")}>
                 {distributor.whatsapp && (
                   <a href={`https://wa.me/${distributor.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold text-[#0d9a56]">
                     Hablar con mi asesor
                   </a>
                 )}
                 <button type="button" onClick={startQuiz} className="press inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-[var(--blue)]">
-                  Comenzar mi evaluación gratis <ArrowRight />
+                  Evaluación gratis <ArrowRight />
                 </button>
               </div>
             </div>
