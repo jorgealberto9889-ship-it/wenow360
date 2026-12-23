@@ -5,7 +5,8 @@ import { BRAND } from "@/lib/brand";
 
 // Video horizontal sobre la tecnología rPPG (con voz y subtítulos). No se reproduce solo ni se descarga hasta que la
 // persona lo pide. Se genera en DESARROLLO/video-lanzamiento-360 (composición «Tecno»).
-// Ojo: la certificación CE Clase IIa es del «Medical SDK» de Shen.AI, no del SDK de bienestar que usa WeNow 360.
+// Ojo: el video presenta los cinco indicadores del plan «completo» (lib/scan-plan.ts); con «basico» habría que cambiarlo.
+// La certificación CE Clase IIa solo viene en el plan Enterprise de Shen.AI, no en el que usa WeNow 360 (Core).
 export function PromoVideo({ onStart }: { onStart: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"idle" | "playing" | "ended">("idle");
@@ -23,7 +24,7 @@ export function PromoVideo({ onStart }: { onStart: () => void }) {
           La cámara ve <span className="text-[var(--blue)]">lo que tú no ves</span>
         </h2>
         <p className="mx-auto mt-4 max-w-[600px] text-[15px] leading-[1.65] text-[#4d4749] lg:text-[17px]">
-          Conoce en un minuto la tecnología rPPG: cómo {BRAND.name} lee tu pulso en tu rostro y lo une a tus respuestas para darte un resultado.
+          Conoce en un minuto la tecnología rPPG: cómo {BRAND.name} mide cinco indicadores en tu rostro y los une a tus respuestas para darte un resultado.
         </p>
       </div>
 
