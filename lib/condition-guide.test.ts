@@ -106,7 +106,7 @@ test("las respuestas fijas no pasan por el modelo y las demás sí", () => {
 test("cada padecimiento explica el porqué, da ciencia de sus ingredientes y pregunta, y contestarla no repite la lista", () => {
   const names = new RegExp(catalog.map((p) => p.name.replace("+", "\\+")).join("|"));
   for (const c of CONDITIONS) {
-    const text = [c.why, ...c.more, ...c.science.map(([, f]) => f)].join(" ");
+    const text = [c.why, ...c.more, ...c.benefits, ...c.science.map(([, f]) => f)].join(" ");
     assert.ok(c.why.length < 280 && !names.test(text), c.name);
     assert.doesNotMatch(text, /\bcuran?\b|previen|\btratar?\b|garantiz|@/i);
     // Cada dato habla de un ingrediente que está en la lista de ese padecimiento.
@@ -152,4 +152,16 @@ test("el texto guardado de cualquier padecimiento, solo o en pareja, cabe en el 
     const g = conditionGuide(`tengo ${a} y ${b}`, "", catalog);
     if (g?.kind === "plan" && g.items.length) assert.ok(composedAnswer(g).length < 4000, `${a} y ${b}: ${composedAnswer(g).length}`);
   }
+});
+
+test("cierra con beneficios posibles, después de los productos y antes de la pregunta", () => {
+  for (const c of CONDITIONS) {
+    assert.ok(c.benefits.length >= 3 && c.benefits.length <= 4, c.name);
+    for (const b of c.benefits) assert.ok(b.length <= 60 && !b.endsWith("."), b);
+  }
+  const g = plan("tengo diabetes e insomnio");
+  assert.equal(sheetOf(g)!.benefits.length, 5);
+  const text = composedAnswer(plan("tengo diabetes"));
+  const at = text.indexOf("Beneficios que podrías notar");
+  assert.ok(at > text.indexOf("Neuro CHAI: ") && at < text.indexOf("¿En qué momento"));
 });

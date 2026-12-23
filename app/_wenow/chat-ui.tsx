@@ -96,7 +96,7 @@ function ProductList({ rows, price, ...actions }: { rows: Row[]; price?: string 
   );
 }
 
-// Respuesta por padecimiento: resumen con el porqué y la ciencia, lista de productos y siguiente paso, siempre en ese orden.
+// Respuesta por padecimiento: resumen con el porqué y la ciencia, lista de productos, beneficios y siguiente paso, siempre en ese orden.
 function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { sheet: Sheet; products: ChatProduct[]; last?: boolean; onDraft?: (t: string) => void } & Actions) {
   const rows = sheet.items.flatMap((i) => {
     const product = products.find((p) => p.id === i.id);
@@ -116,6 +116,20 @@ function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { she
         )}
       </div>
       <ProductList rows={rows} price={sheet.price} onAsk={onAsk} storeHref={storeHref} />
+      {sheet.benefits.length > 0 && (
+        <div className="rounded-2xl bg-[linear-gradient(160deg,#fbf4f7,#f6e6ed)] px-4 py-3.5 ring-1 ring-[#efc9da]">
+          <p className="text-[14px] font-extrabold text-[var(--navy)]">Beneficios que podrías notar</p>
+          <ul className="mt-2 space-y-1.5 text-[13px] leading-[1.45] text-[#4a4547]">
+            {sheet.benefits.map((b) => (
+              <li key={b} className="flex gap-2">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden className="mt-[3px] shrink-0 text-[var(--blue)]"><path d="M2.5 7.5l3 3 6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                {b}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[12px] leading-[1.45] text-[var(--muted)]">{sheet.benefitsNote}</p>
+        </div>
+      )}
       <p className="px-1 text-[11px] leading-[1.45] text-[#8a8587]">{sheet.note}</p>
       <div className={BUBBLE}>{sheet.ask}</div>
       {last && <div className="flex flex-wrap gap-1.5">
