@@ -2,9 +2,10 @@
 
 import { byGender } from "@/lib/gender";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SubmitResult } from "@/lib/assessments";
 import type { GoalId, MetricId } from "@/lib/engine/answers";
+import { PROGRESS_KEY, readProgress, type Progress } from "@/lib/progress";
 import {
   activityOptions, ALCOHOL, askedMetrics, commitmentOptions, CONDITIONS, DIETARY, EMPTY_DRAFT, FREQUENCY_WORDS, IMPORTANCE_WORDS, MEDICATIONS,
   METRIC_COPY, PREGNANCY, PRIMARY_GOALS, PRODUCE, SECONDARY_GOALS, SEX, SLEEP_HOURS, toAnswers, TOBACCO, WATER,
@@ -27,6 +28,26 @@ const STEPS = [
 type Step = (typeof STEPS)[number];
 const TOTAL = STEPS.length + 1;
 
+// Cada pantalla es una entrada del historial del navegador, para que «Atrás» del teléfono regrese una pregunta en lugar
+// de sacar a la persona de la evaluación. `depth` es cuántas entradas agregamos desde la portada.
+// `visit` distingue esta visita de otras de la misma pestaña: una entrada vieja lleva a la portada, nunca a media evaluación.
+type Place = { phase: Phase; step: number; depth: number; visit: string };
+const placeOf = (state: unknown, visit: string): Place => {
+  const place = (state as { wenow?: Place } | null)?.wenow;
+  return place && place.visit === visit ? place : { phase: "landing", step: 0, depth: 0, visit };
+};
+
+const forget = () => {
+  try {
+    sessionStorage.removeItem(PROGRESS_KEY);
+  } catch {}
+};
+// Solo se retoma al recargar o al volver con «Atrás»; quien abre el enlace de nuevo empieza de cero (equipo compartido).
+const cameBack = () => {
+  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return nav?.type === "reload" || nav?.type === "back_forward";
+};
+
 export function WeNowFlow({
   distributor, scanProvider, ttsEnabled, assistantEnabled,
 }: { distributor: Distributor; scanProvider: ScanProvider | null; ttsEnabled: boolean; assistantEnabled: boolean }) {
@@ -40,37 +61,119 @@ export function WeNowFlow({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SubmitResult | null>(null);
   const [scanToken, setScanToken] = useState<string | null>(null);
+  const [resumed, setResumed] = useState(false);
   // Las preguntas de opción única avanzan solas tras una pausa breve, como en el mockup.
-  const [autoAdvanceTick, setAutoAdvanceTick] = useState(0);
+  // Guarda la pregunta desde la que se va a avanzar; cualquier otro movimiento la cancela.
+  const [advanceFrom, setAdvanceFrom] = useState<number | null>(null);
+  // Mientras se calcula el resultado, y ya con él en pantalla, «Atrás» no debe regresar al cuestionario.
+  const locked = useRef(false);
+  const visit = useRef("");
+
+  const go = useCallback((to: Phase, toStep = 0) => {
+    setAdvanceFrom(null);
+    const place: Place = { phase: to, step: toStep, depth: placeOf(window.history.state, visit.current).depth + 1, visit: visit.current };
+    window.history.pushState({ wenow: place }, "");
+    setStep(toStep);
+    setPhase(to);
+    setResumed(false);
+  }, []);
+  // Los botones «Regresar» de la app usan el mismo historial que el del teléfono.
+  const goBack = (fallback: Phase, fallbackStep = 0) => {
+    setAdvanceFrom(null);
+    if (placeOf(window.history.state, visit.current).depth > 0) return window.history.back();
+    setStep(fallbackStep);
+    setPhase(fallback);
+  };
+
+  useEffect(() => {
+    if (advanceFrom === null) return;
+    const t = setTimeout(() => go("quiz", advanceFrom + 1), 350);
+    return () => clearTimeout(t);
+  }, [advanceFrom, go]);
+
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      if (locked.current) return;
+      setAdvanceFrom(null);
+      const place = placeOf(e.state, visit.current);
+      setStep(place.step);
+      setPhase(place.phase);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(PROGRESS_KEY);
+    } catch {}
+    const p = cameBack() ? readProgress(raw, { slug: distributor.slug, now: Date.now(), steps: STEPS.length, empty: EMPTY_DRAFT, scanEnabled }) : null;
+    visit.current = p?.visit ?? Math.random().toString(36).slice(2);
+    if (!p) {
+      forget();
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo existe en el navegador
+    setDraft(p.draft);
+    setSensitive(true); // el avance solo se guarda después de autorizar
+    setScanToken(p.scanToken);
+    setStep(p.step);
+    setPhase(p.phase);
+    setResumed(true);
+  }, [distributor.slug, scanEnabled]);
+
+  useEffect(() => {
+    if (phase !== "quiz" && phase !== "scan" && phase !== "contact") return;
+    const progress: Progress<Draft> = { v: 1, at: Date.now(), slug: distributor.slug, phase, step, draft, scanToken, visit: visit.current };
+    try {
+      sessionStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch {}
+  }, [phase, step, draft, scanToken, distributor.slug]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [phase, step]);
   useEffect(() => track(distributor.slug, "visita"), [distributor.slug]);
-  useEffect(() => {
-    if (autoAdvanceTick === 0) return;
-    const t = setTimeout(() => setStep((s) => s + 1), 350);
-    return () => clearTimeout(t);
-  }, [autoAdvanceTick]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  // Al retomar un avance se ofrece empezar de cero: en un equipo compartido puede ser de otra persona.
+  const restart = () => {
+    forget();
+    setDraft(EMPTY_DRAFT);
+    setSensitive(false);
+    setScanToken(null);
+    setContact({ email: "", phone: "", advisor: true, marketing: false });
+    setResumed(false);
+    const { depth } = placeOf(window.history.state, visit.current);
+    if (depth > 0) return window.history.go(-depth);
+    setStep(0);
+    setPhase("landing");
+  };
+  const resumedNotice = resumed && (
+    <div role="status" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#efc9da] bg-[#fbeef4] px-4 py-2 text-[12.5px] leading-snug text-[#4a4547]">
+      Seguimos donde se quedó esta evaluación.
+      <button type="button" onClick={restart} className="press shrink-0 py-2 font-bold text-[var(--blue)] underline">Empezar de nuevo</button>
+    </div>
+  );
   const afterQuiz: Phase = scanEnabled ? "scan" : "contact";
-  const next = () => (step === STEPS.length - 1 ? setPhase(afterQuiz) : setStep((s) => s + 1));
-  const back = () => (step === 0 ? setPhase("consent") : setStep((s) => s - 1));
+  const lastStep = STEPS.length - 1;
+  const next = () => (step === lastStep ? go(afterQuiz, lastStep) : go("quiz", step + 1));
+  const back = () => (step === 0 ? goBack("consent") : goBack("quiz", step - 1));
 
   if (phase === "landing") {
     return (
-      <Landing distributor={distributor} scanEnabled={scanEnabled} assistantEnabled={assistantEnabled} onStart={() => { track(distributor.slug, "inicio"); setPhase("consent"); }} />
+      <Landing distributor={distributor} scanEnabled={scanEnabled} assistantEnabled={assistantEnabled} onStart={() => { track(distributor.slug, "inicio"); go("consent"); }} />
     );
   }
 
   if (phase === "consent") {
     return (
       <Screen
-        top={<TopBar onBack={() => setPhase("landing")} progress={0.04} />}
+        top={<TopBar onBack={() => goBack("landing")} progress={0.04} />}
         footer={
           <>
-            <PrimaryButton disabled={!sensitive} onClick={() => { setStep(0); setPhase("quiz"); }}>
+            <PrimaryButton disabled={!sensitive} onClick={() => go("quiz")}>
               Comenzar mi evaluación <ArrowRight />
             </PrimaryButton>
             <p className="mt-2.5 text-center text-[11px] leading-snug text-[#8a8587]">
@@ -139,6 +242,7 @@ export function WeNowFlow({
     const first = draft.name.trim().split(/\s+/)[0] ?? "";
     const submit = async () => {
       setSubmitting(true);
+      locked.current = true;
       setError(null);
       setPhase("analyzing");
       // El análisis es real (el servidor calcula el resultado); la animación dura al menos lo suficiente para leerse.
@@ -155,13 +259,19 @@ export function WeNowFlow({
             ...(scanToken ? { scanToken } : {}),
           }),
         });
+        if (res.status === 429) throw new LimitError(((await res.json().catch(() => null)) as { error?: string } | null)?.error);
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as SubmitResult;
         await minDelay;
+        forget();
+        // Se descartan las entradas del cuestionario: desde el resultado, «Atrás» sale de la evaluación.
+        const { depth } = placeOf(window.history.state, visit.current);
+        if (depth > 0) window.history.go(-depth);
         setSaved(body);
         setPhase("result");
-      } catch {
-        setError("No pudimos generar tu resultado. Revisa tu conexión e inténtalo de nuevo.");
+      } catch (e) {
+        locked.current = false;
+        setError(e instanceof LimitError && e.message ? e.message : "No pudimos generar tu resultado. Revisa tu conexión e inténtalo de nuevo.");
         setPhase("contact");
       } finally {
         setSubmitting(false);
@@ -169,7 +279,7 @@ export function WeNowFlow({
     };
     return (
       <Screen
-        top={<TopBar onBack={() => setPhase(afterQuiz === "scan" ? "scan" : "quiz")} progress={TOTAL / (TOTAL + 1)} label={`${TOTAL}/${TOTAL}`} />}
+        top={<TopBar onBack={() => goBack(afterQuiz === "scan" ? "scan" : "quiz", lastStep)} progress={TOTAL / (TOTAL + 1)} label={`${TOTAL}/${TOTAL}`} />}
         footer={
           <>
             {error && <p role="alert" className="mb-3 rounded-xl bg-[#fdeceb] px-3 py-2 text-[12.5px] font-medium text-[#9a1d17]">{error}</p>}
@@ -182,6 +292,7 @@ export function WeNowFlow({
           </>
         }
       >
+        {resumedNotice}
         <QuestionHeader
           title={first ? `${first}, ¿a dónde te enviamos tu resultado?` : "¿A dónde te enviamos tu resultado?"}
           hint="Tu evaluación está casi lista. Te la enviamos completa para que la guardes y la consultes cuando quieras."
@@ -231,9 +342,9 @@ export function WeNowFlow({
     return (
       <ScanStep
         provider={scanProvider!}
-        onBack={() => setPhase("quiz")}
-        onSkip={() => { setScanToken(null); setPhase("contact"); }}
-        onDone={(token) => { setScanToken(token); setPhase("contact"); }}
+        onBack={() => goBack("quiz", lastStep)}
+        onSkip={() => { setScanToken(null); go("contact", lastStep); }}
+        onDone={(token) => { setScanToken(token); go("contact", lastStep); }}
         sex={draft.biologicalSex}
       />
     );
@@ -244,13 +355,14 @@ export function WeNowFlow({
   }
 
   const current: Step = STEPS[step];
-  const { valid, body } = renderStep(current, draft, set, () => setAutoAdvanceTick((n) => n + 1));
+  const { valid, body } = renderStep(current, draft, set, () => setAdvanceFrom(step));
 
   return (
     <Screen
       top={<TopBar onBack={back} progress={(step + 1) / (TOTAL + 1)} label={`${step + 1}/${TOTAL}`} />}
       footer={<PrimaryButton disabled={!valid} onClick={next}>Continuar <ArrowRight /></PrimaryButton>}
     >
+      {resumedNotice}
       {body}
     </Screen>
   );
@@ -604,6 +716,8 @@ function Analyzing({ name }: { name: string }) {
     </div>
   );
 }
+
+class LimitError extends Error {}
 
 // Embudo del distribuidor: una visita y un inicio por pestaña, sin datos personales.
 function track(slug: string, kind: "visita" | "inicio") {

@@ -3,6 +3,7 @@ import { submitAssessment } from "@/lib/assessments";
 import { sendAssessmentEmails } from "@/lib/email";
 import { scheduleFollowUps } from "@/lib/follow-ups";
 import { notifyNewProspect } from "@/lib/push";
+import { clientIp, withinLimit } from "@/lib/rate-limit";
 import { appOrigin, signResultToken } from "@/lib/result-link";
 import { submissionSchema } from "@/lib/submission";
 
@@ -19,6 +20,11 @@ export async function POST(request: Request) {
     // Solo rutas de campo: nunca se devuelven los valores enviados (pueden ser datos de salud).
     const fields = [...new Set(parsed.error.issues.map((i) => i.path.join(".")))];
     return Response.json({ error: "Revisa tus respuestas.", fields }, { status: 422 });
+  }
+
+  // Frena envíos automáticos y que alguien use el formulario para llenar de correos a otra persona.
+  if (!(await withinLimit("evaluacion", clientIp(request))) || !(await withinLimit("correo", parsed.data.contact.email))) {
+    return Response.json({ error: "Se alcanzó el límite de evaluaciones de hoy con estos datos. Intenta de nuevo mañana." }, { status: 429 });
   }
 
   try {

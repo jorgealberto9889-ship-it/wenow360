@@ -3,43 +3,15 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { ResultSnapshot } from "./assessments";
 import { BRAND } from "./brand";
+import { esc, sendViaResend, type Message } from "./email-transport";
 import { KIT_PRODUCT_PRICE, KIT_SIZE, MEMBERSHIP_FEE, SHIPPING_NOTE, kitOffer } from "./kit";
 import { AREA_STATUS, formatMexicoDateTime, money } from "./labels";
 import { signResultToken } from "./result-link";
+import { reportFailure, reportSuccess } from "./service-health";
 import { CORPORATE_SLUG } from "./submission";
 
 type EmailType = typeof schema.emailEvents.$inferInsert.type;
-export type Message = { to: string; subject: string; html: string; text: string; idempotencyKey: string; tag: string; scheduledAt?: string };
-
-export const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]!);
-
-export async function sendViaResend(m: Message): Promise<{ ok: true; id: string | null } | { ok: false; error: string }> {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  if (!key || !from) return { ok: false, error: "Resend no está configurado (RESEND_API_KEY / RESEND_FROM_EMAIL)." };
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": m.idempotencyKey },
-      body: JSON.stringify({
-        from: `${process.env.RESEND_FROM_NAME ?? BRAND.emailFromName} <${from}>`,
-        to: [m.to],
-        subject: m.subject,
-        html: m.html,
-        text: m.text,
-        ...(process.env.RESEND_REPLY_TO ? { reply_to: process.env.RESEND_REPLY_TO } : {}),
-        tags: [{ name: "source", value: "wenow360" }, { name: "message_type", value: m.tag }],
-        ...(m.scheduledAt ? { scheduled_at: m.scheduledAt } : {}),
-      }),
-    });
-    const body = (await res.json().catch(() => null)) as { id?: string; message?: string } | null;
-    if (res.ok) return { ok: true, id: body?.id ?? null };
-    return { ok: false, error: `Resend respondió ${res.status}: ${String(body?.message ?? "").slice(0, 200)}` };
-  } catch (e) {
-    return { ok: false, error: `Sin conexión con Resend: ${e instanceof Error ? e.message : "error desconocido"}` };
-  }
-}
+export { esc, sendViaResend, type Message };
 
 export async function send(assessmentId: string, type: EmailType, m: Message) {
   const [event] = await db
@@ -51,6 +23,9 @@ export async function send(assessmentId: string, type: EmailType, m: Message) {
     .update(schema.emailEvents)
     .set(r.ok ? { status: "sent", providerId: r.id } : { status: "failed", error: r.error })
     .where(eq(schema.emailEvents.id, event.id));
+  // 422: el correo de la persona no es válido; no es una falla del servicio.
+  if (r.ok) await reportSuccess("correo");
+  else if (!/respondió 422/.test(r.error)) await reportFailure("correo", r.error);
   return r.ok ? { ok: true as const, id: r.id } : { ok: false as const };
 }
 

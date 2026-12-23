@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/dal";
 import { initials } from "@/lib/admin/format";
 import { logout } from "../login/actions";
 import { AdminNav } from "./nav";
+import { HealthBanner } from "./health-banner";
 import { PaymentBanner } from "./payment-banner";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
+        <HealthBanner owner={admin.role === "super_admin"} />
         <PaymentBanner owner={admin.role === "super_admin"} />
         {children}
       </main>

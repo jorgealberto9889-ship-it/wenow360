@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Variants } from "./variants";
 
 export const metadata: Metadata = { title: "Prueba de teclado · WeNow 360", robots: { index: false, follow: false } };
 
-// TEMPORAL: diagnóstico de la barra de autollenado de Chrome en iPhone. Borrar al terminar.
+// Diagnóstico de la barra de autollenado de Chrome en iPhone. Solo existe en desarrollo.
 export default function PruebaTeclado() {
+  if (process.env.NODE_ENV === "production") notFound();
   return (
     <main className="mx-auto w-full max-w-[440px] px-5 py-8">
       <h1 className="text-[22px] font-extrabold text-[var(--navy)]">Prueba de teclado</h1>

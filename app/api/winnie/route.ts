@@ -1,7 +1,10 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { askGemini, assistantEnabled, MAX_MESSAGE_CHARS, publicSystemPrompt } from "@/lib/assistant";
 import { getPublicDistributor } from "@/lib/distributors";
+import { clientIp } from "@/lib/rate-limit";
 import { takeWinnieTurn } from "@/lib/winnie-public";
+import { reportFailure, reportSuccess } from "@/lib/service-health";
 
 const bodySchema = z.object({
   message: z.string().trim().min(1).max(MAX_MESSAGE_CHARS),
@@ -16,8 +19,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Escribe tu pregunta (máximo 500 caracteres)." }, { status: 422 });
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
-  const turn = await takeWinnieTurn(ip);
+  const turn = await takeWinnieTurn(clientIp(request));
   if (turn !== "ok") {
     return Response.json(
       {
@@ -41,8 +43,10 @@ export async function POST(request: Request) {
   }
   try {
     const answer = await askGemini(await publicSystemPrompt(distributor.displayName, turns.map((t) => t.content).join(" ")), turns, "winnie_publico");
+    after(() => reportSuccess("winnie"));
     return Response.json({ answer });
   } catch (e) {
+    after(() => reportFailure("winnie", e));
     console.error("winnie_public_failed", { message: (e as Error).message });
     return Response.json({ error: "No pude responder en este momento. Intenta de nuevo en un momento." }, { status: 502 });
   }

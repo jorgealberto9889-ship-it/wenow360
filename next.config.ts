@@ -7,13 +7,28 @@ const crossOriginIsolation = [
   { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
 ];
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // La cámara (escaneo) y el micrófono (dictado a Winnie) solo los puede pedir este sitio.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), payment=()" },
+];
+// Paneles y resultados personales: nadie los puede incrustar en otra página.
+const noFraming = [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }, { key: "X-Frame-Options", value: "SAMEORIGIN" }];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   async headers() {
     // El service worker del portal siempre se revisa en cada visita, para que las actualizaciones lleguen.
     const serviceWorker = { source: "/portal-sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] };
-    if (process.env.SCAN_PROVIDER !== "shenai") return [serviceWorker];
-    return [
+    const base = [
+      { source: "/:path*", headers: securityHeaders },
+      ...["/admin/:path*", "/portal/:path*", "/r/:path*"].map((source) => ({ source, headers: noFraming })),
       serviceWorker,
+    ];
+    if (process.env.SCAN_PROVIDER !== "shenai") return base;
+    return [
+      ...base,
       { source: "/", headers: crossOriginIsolation },
       { source: "/d/:slug", headers: crossOriginIsolation },
       // Los workers de la librería también deben declarar el aislamiento.

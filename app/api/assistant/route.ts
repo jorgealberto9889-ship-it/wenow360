@@ -1,8 +1,10 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { askGemini, assistantEnabled, history, MAX_MESSAGE_CHARS, MAX_QUESTIONS, questionsAsked, systemPrompt } from "@/lib/assistant";
 import { verifyResultToken } from "@/lib/result-link";
 import { loadSavedResult } from "@/lib/saved-result";
+import { reportFailure, reportSuccess } from "@/lib/service-health";
 
 const bodySchema = z.object({
   token: z.string().max(2000),
@@ -29,6 +31,7 @@ export async function POST(request: Request) {
   const turns = [...(await history(assessmentId)), { role: "user" as const, content: parsed.data.message }];
   try {
     const answer = await askGemini(await systemPrompt(data.saved, data.name, data.distributor.displayName, turns.map((t) => t.content).join(" ")), turns, "winnie_resultado");
+    after(() => reportSuccess("winnie"));
     await db.insert(schema.assistantMessages).values({ assessmentId, role: "user", content: parsed.data.message });
     const [saved] = await db
       .insert(schema.assistantMessages)
@@ -36,6 +39,7 @@ export async function POST(request: Request) {
       .returning({ id: schema.assistantMessages.id });
     return Response.json({ answer, id: saved.id });
   } catch (e) {
+    after(() => reportFailure("winnie", e));
     console.error("assistant_failed", { message: (e as Error).message });
     return Response.json(
       { error: `No pude responder en este momento. Intenta de nuevo o escribe a ${data.distributor.displayName} por WhatsApp.` },

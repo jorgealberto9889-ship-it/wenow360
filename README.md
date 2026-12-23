@@ -15,6 +15,7 @@ Base: BioCheck V2 de Órbita Digital, adaptada a WeNow.
 | Anillo 360° (elemento gráfico del logotipo) | `app/_wenow/ring.tsx` |
 | Colores y tipografía (Montserrat) | `app/globals.css`, `app/layout.tsx` |
 | Precio público / precio miembro | `lib/labels.ts` (`distributorPrice` = precio miembro) |
+| Imagen al compartir el enlace (WhatsApp) | `app/opengraph-image.jpg` |
 | Prompt del asistente de IA | `lib/assistant.ts` |
 | Recorte de empaques (fondo blanco → transparente) | `scripts/cutout-products.py` |
 
@@ -28,6 +29,20 @@ npm run dev
 npm test
 ```
 
+## Vigilancia de servicios
+
+Si el escaneo, Winnie, la voz o los correos fallan, sale un aviso en todo el panel, Operación marca el servicio «Con fallas» y llega un correo a las cuentas `super_admin`. Las fallas de licencia o de clave avisan a la primera; las demás, a la tercera seguida. Se repite cada 24 horas y avisa cuando el servicio vuelve. Reglas en `lib/service-health-core.ts`; conexión con la base y el correo en `lib/service-health.ts`.
+
+La detección ocurre cuando alguien usa el servicio: sin visitas no hay aviso. Si lo que falla es el correo, el aviso solo se ve en el panel.
+
+## Límites diarios (`lib/rate-limit.ts`)
+
+200 escaneos y 300 evaluaciones por conexión, y 20 evaluaciones por correo. Son amplios porque en los eventos muchas personas comparten la misma red.
+
+## Avance del cuestionario
+
+Se guarda en la pestaña (`lib/progress.ts`) por 30 minutos y solo se retoma al recargar. Si cambian las preguntas de forma incompatible, sube la versión (`v`).
+
 ## Pendiente de WeNow (ver `lib/brand.ts`)
 
-Razón social y domicilio, correo de privacidad, WhatsApp y correo corporativos, plataforma de compra, imagen o personaje de Winnie (hoy es una esfera de marca), reglas del Club, precios de Colombia y Perú, y el producto BLOOM (sin datos todavía).
+Razón social, WhatsApp y correo definitivos, reglas del Club, y precios de Colombia y Perú.

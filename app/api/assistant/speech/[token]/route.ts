@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { winnieGreeting, quickAnswers } from "@/app/_wenow/winnie";
 import { verifyResultToken } from "@/lib/result-link";
+import { reportFailure, reportSuccess } from "@/lib/service-health";
 import { loadSavedResult } from "@/lib/saved-result";
 import { ASSISTANT_VOICE, speechInput, synthesize, ttsEnabled } from "@/lib/tts";
 
@@ -31,9 +33,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
 
   try {
     const audio = await synthesize(speechInput(text.split(/\n+/)), ASSISTANT_VOICE());
+    after(() => reportSuccess("voz"));
     return new Response(new Uint8Array(audio), { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400" } });
   } catch (e) {
-    console.error("celia_tts_failed", { message: (e as Error).message });
+    after(() => reportFailure("voz", e));
+    console.error("winnie_tts_failed", { message: (e as Error).message });
     return new Response("No disponible", { status: 502 });
   }
 }

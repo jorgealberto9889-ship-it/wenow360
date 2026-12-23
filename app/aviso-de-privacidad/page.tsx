@@ -134,7 +134,7 @@ export default function PrivacyNotice() {
         <section>
           <h2>9. Cookies y tecnologías similares</h2>
           <p>
-            WeNow 360 utiliza únicamente las tecnologías necesarias para operar, conservar la atribución del miembro y proteger la plataforma. Para medir el desempeño de cada enlace contamos de forma anónima las visitas y los inicios del cuestionario, con una marca temporal en tu navegador que se borra al cerrar la pestaña. No usamos cookies de publicidad ni de analítica de terceros. Si en el futuro las incorporamos, actualizaremos este aviso y solicitaremos tu consentimiento.
+            WeNow 360 utiliza únicamente las tecnologías necesarias para operar, conservar la atribución del miembro y proteger la plataforma. Para medir el desempeño de cada enlace contamos de forma anónima las visitas y los inicios del cuestionario, con una marca temporal en tu navegador que se borra al cerrar la pestaña. Para que no pierdas tu avance si recargas la página, tus respuestas se guardan de forma temporal en esa misma pestaña de tu dispositivo: vencen a los 30 minutos y se borran al terminar tu evaluación o al cerrarla. No usamos cookies de publicidad ni de analítica de terceros. Si en el futuro las incorporamos, actualizaremos este aviso y solicitaremos tu consentimiento.
           </p>
         </section>
 
