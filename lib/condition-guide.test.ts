@@ -101,3 +101,17 @@ test("las respuestas fijas no pasan por el modelo y las demás sí", () => {
   assert.equal(directAnswer(ask("¿Con cuál me conviene empezar?", "tengo diabetes")), null);
   assert.equal(directAnswer(ask("quiero más energía")), null);
 });
+
+test("cada padecimiento cierra con resumen y pregunta, y contestarla no repite la lista", () => {
+  const names = new RegExp(catalog.map((p) => p.name.replace("+", "\\+")).join("|"));
+  for (const c of CONDITIONS) {
+    assert.ok(c.summary.length < 170 && !names.test(c.summary), c.name);
+    assert.doesNotMatch(c.summary, /\bcuran?\b|previen|\btratar?\b/i);
+    for (const o of c.follow.options) {
+      assert.ok(o.length <= 24, o);
+      const before = c.name === "tu tiroides" ? "tengo hipotiroidismo" : "tengo diabetes";
+      assert.equal(directAnswer(ask(o, before)), null, `${c.name}: ${o}`);
+    }
+  }
+  assert.match(guideText(ask("Después de comer", "tengo diabetes")!), /con cuál de estos empezaría/);
+});

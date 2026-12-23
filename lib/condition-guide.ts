@@ -11,12 +11,18 @@ export const PLAN_SIZE = 4;
 export const ENDO_INGREDIENTS = ["cannabidiol", "terpenos", "flavonoides"];
 
 type Item = { id: string; ingredients: [string, string, string]; how: string };
-type Condition = { name: string; match: RegExp; pool: Item[]; care?: string };
+// `summary` explica la idea en conjunto y `follow` es la pregunta con la que sigue la conversación. No nombran productos: la
+// lista cambia según lo que cuente la persona.
+type Follow = { ask: string; options: string[] };
+type Condition = { name: string; summary: string; follow: Follow; match: RegExp; pool: Item[]; care?: string };
 const item = (id: string, ingredients: Item["ingredients"], how: string): Item => ({ id, ingredients, how });
 
 export const CONDITIONS: Condition[] = [
   {
-    name: "tu control del azúcar", match: /diabet|resistencia a la insulina|\binsulina\b|metformin|(glucosa|glucemia|azucar) (alta|elevada|descontrolada|en (la )?sangre)|(sube|alta|elevada) (mucho )?(el |la )?(azucar|glucosa)/,
+    name: "tu control del azúcar",
+    summary: "La idea es sumar fibra para que el azúcar de la comida se absorba más lento, y acompañar tu metabolismo con antioxidantes y minerales.",
+    follow: { ask: "¿En qué momento notas más el problema?", options: ["En ayunas", "Después de comer", "No lo sé"] },
+    match: /diabet|resistencia a la insulina|\binsulina\b|metformin|(glucosa|glucemia|azucar) (alta|elevada|descontrolada|en (la )?sangre)|(sube|alta|elevada) (mucho )?(el |la )?(azucar|glucosa)/,
     pool: [
       item("green-plus", ["nopal", "chía", "linaza"], "su fibra hace más lenta la absorción del azúcar de los alimentos"),
       item("nk-plus", ["morera blanca", "maitake", "té verde"], "apoyan el manejo de los carbohidratos y aportan antioxidantes"),
@@ -28,7 +34,10 @@ export const CONDITIONS: Condition[] = [
     care: "Sigue con tu medicamento y mide tu glucosa al empezar, porque los efectos se pueden sumar y bajarla de más.",
   },
   {
-    name: "tu presión arterial", match: /hipertens|presion (muy )?(alta|arterial|elevada)|(sube|alta|elevada) (mucho )?la presion|losartan/,
+    name: "tu presión arterial",
+    summary: "La idea es apoyar tu circulación, cuidar tus vasos y bajar la tensión del día.",
+    follow: { ask: "¿Qué crees que influye más en tu caso?", options: ["El estrés", "La alimentación", "No lo sé"] },
+    match: /hipertens|presion (muy )?(alta|arterial|elevada)|(sube|alta|elevada) (mucho )?la presion|losartan/,
     pool: [
       item("antiox", ["semilla de uva", "L-arginina", "licopeno"], "apoyan la circulación y la flexibilidad de los vasos sanguíneos"),
       item("green-plus", ["apio", "linaza", "chía"], "aportan fibra y grasas buenas que acompañan la salud del corazón"),
@@ -40,7 +49,10 @@ export const CONDITIONS: Condition[] = [
     care: "Sigue con tu medicamento y vigila tu presión al empezar, porque los efectos se pueden sumar.",
   },
   {
-    name: "tu colesterol y triglicéridos", match: /colesterol|triglicerid|grasas? en (la )?sangre|higado graso y colesterol/,
+    name: "tu colesterol y triglicéridos",
+    summary: "La idea es sumar fibra, que atrapa parte de las grasas, y antioxidantes que cuidan tu corazón.",
+    follow: { ask: "¿Cómo es tu alimentación?", options: ["Como mucha grasa", "Como balanceado", "Casi no como fibra"] },
+    match: /colesterol|triglicerid|grasas? en (la )?sangre|higado graso y colesterol/,
     pool: [
       item("green-plus", ["chía", "linaza", "nopal"], "su fibra atrapa parte de las grasas en la digestión y aporta omega 3 vegetal"),
       item("purebody", ["alcachofa", "hoja de tejocote", "mango africano"], "apoyan la digestión de las grasas y la salud del corazón"),
@@ -52,7 +64,10 @@ export const CONDITIONS: Condition[] = [
     care: "Si tomas medicamento para el colesterol, no lo suspendas.",
   },
   {
-    name: "tu peso", match: /obes|sobrepeso/,
+    name: "tu peso",
+    summary: "La idea es sentirte con menos hambre, cuidar tu músculo y tener energía para moverte.",
+    follow: { ask: "¿Qué se te hace más difícil?", options: ["Controlar el antojo", "Hacer ejercicio", "Cenar ligero"] },
+    match: /obes|sobrepeso/,
     pool: [
       item("purebody", ["mango africano", "alcachofa", "L-carnitina"], "apoyan la saciedad y el uso de las grasas como energía"),
       item("active-burn", ["café", "L-carnitina", "cetonas de frambuesa"], "dan energía y acompañan la quema de grasa cuando te mueves"),
@@ -63,7 +78,10 @@ export const CONDITIONS: Condition[] = [
     ],
   },
   {
-    name: "tu gastritis y acidez", match: /gastritis|acidez|reflujo|ulcera (gastrica|en el estomago)|agruras/,
+    name: "tu gastritis y acidez",
+    summary: "La idea es dar suavidad al estómago, calmar la digestión y acompañar los tejidos.",
+    follow: { ask: "¿Cuándo te molesta más?", options: ["Con el estómago vacío", "Al terminar de comer", "Por la noche"] },
+    match: /gastritis|acidez|reflujo|ulcera (gastrica|en el estomago)|agruras/,
     pool: [
       item("green-plus", ["linaza", "chía", "nopal"], "forman un gel suave que ayuda a proteger el estómago"),
       item("neuro-chai", ["jengibre", "cardamomo", "toronjil"], "son digestivos tradicionales que ayudan a calmar el malestar y la tensión"),
@@ -74,7 +92,10 @@ export const CONDITIONS: Condition[] = [
     care: "Empieza con poca cantidad y suspéndelo si notas más ardor; AntiOX lleva ingredientes ácidos y es mejor con alimentos.",
   },
   {
-    name: "tu colitis o intestino irritable", match: /colitis|(colon|intestino) irritable|colon inflamado/,
+    name: "tu colitis o intestino irritable",
+    summary: "La idea es regular tu digestión, nutrir la flora y bajar la tensión.",
+    follow: { ask: "¿Qué suele provocarte la molestia?", options: ["El estrés", "Algunos alimentos", "No lo sé"] },
+    match: /colitis|(colon|intestino) irritable|colon inflamado/,
     pool: [
       item("green-plus", ["linaza", "chía", "nopal"], "su fibra suave ayuda a regular el tránsito y nutre la flora"),
       item("neuro-chai", ["jengibre", "toronjil", "magnesio"], "ayudan a relajar y a bajar la tensión que suele inflamar el colon"),
@@ -85,7 +106,10 @@ export const CONDITIONS: Condition[] = [
     care: "Empieza con poca cantidad: la fibra puede dar gases los primeros días.",
   },
   {
-    name: "tu estreñimiento", match: /estren/,
+    name: "tu estreñimiento",
+    summary: "La idea es sumar fibra y agua para que tu intestino se mueva mejor.",
+    follow: { ask: "¿Cuánta agua tomas al día?", options: ["Menos de 1 litro", "De 1 a 2 litros", "Más de 2 litros"] },
+    match: /estren/,
     pool: [
       item("green-plus", ["ciruela", "linaza", "chía"], "su fibra da volumen y ayuda a que el intestino se mueva"),
       item("purebody", ["alcachofa", "semilla de papaya", "mango africano"], "apoyan la digestión y el tránsito"),
@@ -96,7 +120,10 @@ export const CONDITIONS: Condition[] = [
     care: "Toma suficiente agua, porque la fibra sin agua puede empeorar el estreñimiento.",
   },
   {
-    name: "tu descanso", match: /insomni|(no puedo|no logro|me cuesta) (dormir|conciliar)|duermo (muy )?mal|no duermo|trastorno del sueno/,
+    name: "tu descanso",
+    summary: "La idea es relajar el cuerpo y bajar el ritmo de la mente antes de acostarte.",
+    follow: { ask: "¿Qué te pasa más seguido?", options: ["Tardo en dormirme", "Despierto en la noche", "Amanezco con cansancio"] },
+    match: /insomni|(no puedo|no logro|me cuesta) (dormir|conciliar)|duermo (muy )?mal|no duermo|trastorno del sueno/,
     pool: [
       item("neuro-chai", ["L-triptófano", "magnesio", "valeriana"], "apoyan la melatonina natural y relajan el cuerpo antes de dormir"),
       item("nk-plus", ["valeriana", "GABA", "ashwagandha"], "ayudan a bajar la tensión y a conciliar el sueño"),
@@ -107,7 +134,10 @@ export const CONDITIONS: Condition[] = [
     care: "No combines Neuro CHAI y NK+ entre sí ni con pastillas para dormir, porque se suma la somnolencia; evita manejar después.",
   },
   {
-    name: "tu ansiedad, estrés y ánimo", match: /ansiedad|ansios|depres|ataques? de panico|estres (cronico|severo)|(mucho|demasiado) estres/,
+    name: "tu ansiedad, estrés y ánimo",
+    summary: "La idea es darle calma a tu cuerpo y apoyar tu descanso y tu ánimo.",
+    follow: { ask: "¿Cuándo lo sientes más?", options: ["Durante el día", "Por la noche", "Todo el tiempo"] },
+    match: /ansiedad|ansios|depres|ataques? de panico|estres (cronico|severo)|(mucho|demasiado) estres/,
     pool: [
       item("neuro-chai", ["ashwagandha", "L-teanina", "toronjil"], "ayudan a manejar el estrés y dan calma sin apagarte"),
       item("nk-plus", ["GABA", "L-triptófano", "valeriana"], "favorecen la relajación y el buen ánimo"),
@@ -118,7 +148,10 @@ export const CONDITIONS: Condition[] = [
     care: "No dejes tu tratamiento, y apóyate en un profesional de salud mental si el malestar dura más de dos semanas o te cuesta tu día a día.",
   },
   {
-    name: "tus articulaciones", match: /artritis|artrosis|osteoartr|reuma|dolor(es)? (articular|de articulaciones|en las articulaciones|de rodillas?)|duelen? (mucho )?(la |las |mis )?(rodillas?|articulaciones|manos)|desgaste (de|del) cartilago/,
+    name: "tus articulaciones",
+    summary: "La idea es dar soporte al cartílago y apoyar la comodidad al moverte.",
+    follow: { ask: "¿Cuándo te molesta más?", options: ["Al despertar", "Al moverme", "Al final del día"] },
+    match: /artritis|artrosis|osteoartr|reuma|dolor(es)? (articular|de articulaciones|en las articulaciones|de rodillas?)|duelen? (mucho )?(la |las |mis )?(rodillas?|articulaciones|manos)|desgaste (de|del) cartilago/,
     pool: [
       item("collagen-woman", ["colágeno tipo I y III", "ácido hialurónico", "magnesio"], "dan soporte a articulaciones, tendones y músculos"),
       item("collagen-man", ["colágeno tipo I y II", "ácido hialurónico", "curcumina"], "dan soporte al cartílago y apoyan la comodidad al moverte"),
@@ -130,7 +163,10 @@ export const CONDITIONS: Condition[] = [
     care: "Si tomas anticoagulantes o antiinflamatorios a diario, avísame, porque la curcumina puede interactuar.",
   },
   {
-    name: "tu hígado", match: /higado|hepat|cirros/,
+    name: "tu hígado",
+    summary: "La idea es acompañar la digestión de las grasas y la protección antioxidante.",
+    follow: { ask: "¿Ya te revisó un médico?", options: ["Sí, tengo estudios", "Todavía no"] },
+    match: /higado|hepat|cirros/,
     pool: [
       item("purebody", ["alcachofa", "vitamina C", "L-carnitina"], "la alcachofa acompaña la digestión de las grasas y la vitamina C aporta antioxidantes"),
       item("transfactor", ["glutatión", "L-cisteína", "lactoferrina"], "el glutatión y la L-cisteína participan en la protección antioxidante del hígado"),
@@ -138,7 +174,10 @@ export const CONDITIONS: Condition[] = [
     care: "Con el hígado enfermo o graso, revísalo antes con quien lleva tu caso.",
   },
   {
-    name: "tus defensas", match: /infecciones (frecuentes|recurrentes|repetidas)|(me enfermo|enfermarme) (mucho|seguido|a cada rato|de todo)|(defensas|inmunidad) (muy )?baj/,
+    name: "tus defensas",
+    summary: "La idea es darle a tu cuerpo los nutrientes que sus defensas usan todos los días.",
+    follow: { ask: "¿Cómo has dormido últimamente?", options: ["Duermo bien", "Duermo poco", "Es muy variable"] },
+    match: /infecciones (frecuentes|recurrentes|repetidas)|(me enfermo|enfermarme) (mucho|seguido|a cada rato|de todo)|(defensas|inmunidad) (muy )?baj/,
     pool: [
       item("transfactor", ["calostro caprino y bovino", "lactoferrina", "zinc"], "aportan inmunoglobulinas y nutrientes que apoyan tus defensas"),
       item("nk-plus", ["shiitake", "maitake", "vitamina D"], "sus betaglucanos y la vitamina D apoyan la respuesta inmune"),
@@ -149,7 +188,10 @@ export const CONDITIONS: Condition[] = [
     care: "Si te enfermas muy seguido, vale la pena un estudio para saber por qué.",
   },
   {
-    name: "tu memoria y salud cerebral", match: /alzheimer|parkinson|demencia|neurodegenerativ|perdida de (la )?memoria/,
+    name: "tu memoria y salud cerebral",
+    summary: "La idea es apoyar la atención, la calma y la energía de las células.",
+    follow: { ask: "¿Para quién lo buscas?", options: ["Para mí", "Para un familiar"] },
+    match: /alzheimer|parkinson|demencia|neurodegenerativ|perdida de (la )?memoria/,
     pool: [
       item("neuro-chai", ["melena de león", "L-teanina", "magnesio"], "acompañan la atención, la memoria y la calma"),
       item("resnad", ["mononucleótido de nicotinamida", "resveratrol", "coenzima Q10"], "apoyan la energía de las células, también las del cerebro"),
@@ -159,7 +201,10 @@ export const CONDITIONS: Condition[] = [
     care: "Acompañan, sin reemplazar el tratamiento ni el seguimiento con neurología.",
   },
   {
-    name: "tu menopausia", match: /menopaus|bochorno|sofoco|climaterio/,
+    name: "tu menopausia",
+    summary: "La idea es acompañar los cambios hormonales, el descanso y tus huesos.",
+    follow: { ask: "¿Qué te molesta más?", options: ["El calor repentino", "El mal dormir", "Los cambios de humor"] },
+    match: /menopaus|bochorno|sofoco|climaterio/,
     pool: [
       item("collagen-woman", ["isoflavonas de soya", "shatavari", "magnesio"], "acompañan los bochornos, los cambios de ánimo y el descanso"),
       item("neuro-chai", ["ashwagandha", "L-teanina", "magnesio"], "apoyan la calma y el sueño en esta etapa"),
@@ -169,7 +214,10 @@ export const CONDITIONS: Condition[] = [
     care: "Si tomas o tomaste tratamiento hormonal, o tuviste cáncer de mama, no uses Collagen Woman sin aprobación médica, por las isoflavonas.",
   },
   {
-    name: "tu ciclo y ovarios", match: /\bsop\b|ovarios? poliquistic|colicos? menstrual|(regla|menstruacion|periodo) (muy )?(doloros|irregular)|sindrome premenstrual/,
+    name: "tu ciclo y ovarios",
+    summary: "La idea es apoyar el equilibrio hormonal y el uso del azúcar en tu cuerpo.",
+    follow: { ask: "¿Qué te gustaría atender primero?", options: ["El dolor", "La regularidad", "Los antojos"] },
+    match: /\bsop\b|ovarios? poliquistic|colicos? menstrual|(regla|menstruacion|periodo) (muy )?(doloros|irregular)|sindrome premenstrual/,
     pool: [
       item("collagen-woman", ["inositol", "magnesio", "shatavari"], "el inositol acompaña la función de los ovarios y el uso de la insulina"),
       item("neuro-chai", ["canela", "magnesio", "jengibre"], "apoyan el metabolismo del azúcar y la comodidad durante el periodo"),
@@ -179,7 +227,10 @@ export const CONDITIONS: Condition[] = [
     care: "Si buscas embarazo, revísalo antes con tu ginecología.",
   },
   {
-    name: "tu próstata", match: /prostat/,
+    name: "tu próstata",
+    summary: "La idea es sumar zinc, licopeno y antioxidantes que acompañan a este tejido.",
+    follow: { ask: "¿Ya te hiciste tu revisión anual?", options: ["Sí", "Todavía no"] },
+    match: /prostat/,
     pool: [
       item("collagen-man", ["semilla de calabaza", "licopeno", "zinc"], "son los nutrientes más ligados al cuidado de la próstata"),
       item("antiox", ["licopeno", "semilla de uva", "té verde"], "aportan antioxidantes que acompañan a este tejido"),
@@ -189,7 +240,10 @@ export const CONDITIONS: Condition[] = [
     care: "Si te cuesta orinar o hay sangre en la orina, acude primero con urología.",
   },
   {
-    name: "tu función eréctil y fertilidad", match: /disfuncion erectil|erecc|impotencia|infertilidad masculina|esperma/,
+    name: "tu función eréctil y fertilidad",
+    summary: "La idea es apoyar la circulación, la energía y el manejo del estrés.",
+    follow: { ask: "¿Qué crees que influye más?", options: ["El estrés", "El cansancio", "No lo sé"] },
+    match: /disfuncion erectil|erecc|impotencia|infertilidad masculina|esperma/,
     pool: [
       item("collagen-man", ["L-arginina", "L-citrulina", "maca negra"], "favorecen el flujo sanguíneo y la libido"),
       item("antiox", ["L-arginina", "borojó", "semilla de uva"], "apoyan la circulación y la vitalidad"),
@@ -199,7 +253,10 @@ export const CONDITIONS: Condition[] = [
     care: "Si tomas nitratos, sildenafil o medicamento para la presión, consúltalo antes, por la L-arginina.",
   },
   {
-    name: "tus dolores de cabeza y migraña", match: /migran|jaqueca|dolor(es)? de cabeza/,
+    name: "tus dolores de cabeza y migraña",
+    summary: "La idea es relajar la tensión y apoyar la energía de tus células.",
+    follow: { ask: "¿Qué suele provocarlos?", options: ["El estrés", "Dormir mal", "Algunos alimentos"] },
+    match: /migran|jaqueca|dolor(es)? de cabeza/,
     pool: [
       item("neuro-chai", ["magnesio", "jengibre", "L-teanina"], "apoyan la relajación y el confort cuando la tensión influye"),
       item("collagen-man", ["magnesio", "coenzima Q10", "curcumina"], "apoyan la energía celular y la relajación muscular"),
@@ -210,7 +267,10 @@ export const CONDITIONS: Condition[] = [
     care: "Un dolor de cabeza súbito, el peor de tu vida, o con fiebre o cambios en la vista o el habla, es para ir a urgencias.",
   },
   {
-    name: "tu anemia", match: /anemi|hierro bajo|falta de hierro/,
+    name: "tu anemia",
+    summary: "La idea es darle a tu cuerpo hierro y vitaminas para formar la sangre.",
+    follow: { ask: "¿Ya sabes qué la causa?", options: ["Sí, tengo estudios", "Todavía no"] },
+    match: /anemi|hierro bajo|falta de hierro/,
     pool: [
       item("green-plus", ["espirulina", "espinaca", "vitamina C"], "aportan hierro vegetal, y la vitamina C ayuda a absorberlo"),
       item("transfactor", ["hierro", "ácido fólico", "vitamina B12"], "son nutrientes que tu cuerpo usa para formar glóbulos rojos"),
@@ -220,7 +280,10 @@ export const CONDITIONS: Condition[] = [
     care: "Confirma con un análisis qué causa la anemia, y separa el café y el té de estos productos.",
   },
   {
-    name: "tu tiroides", match: /tiroid/,
+    name: "tu tiroides",
+    summary: "La idea es apoyar tu energía mientras sigues tu tratamiento.",
+    follow: { ask: "¿Qué notas más?", options: ["Cansancio", "Cambios de peso", "Frío"] },
+    match: /tiroid/,
     pool: [item("resnad", ["coenzima Q10", "resveratrol", "curcumina"], "apoyan la energía celular, útil cuando hay cansancio")],
     care: "Sigue con tu medicamento, sepáralo al menos 4 horas de cualquier suplemento y revísalo antes con endocrinología.",
   },
@@ -316,7 +379,7 @@ export type Product = { id: string; name: string; publicPrice: number; distribut
 export type PlanItem = Item & { name: string; price: string };
 export type Guide =
   | { kind: "urgent" | "review"; say: string; enforce: boolean; direct: boolean; names: string[] }
-  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean };
+  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean; summary: string; follow: Follow };
 
 const AVOID_FORMAT = /\bhabitos?\b|\bdieta\b|que (puedo|debo) comer|ejercicios?\b|receta|que es (la|el|un|una)\b|sintomas?\b|\bcura(n|r|rme)?\b|(dejar|suspender|cambiar)[^.?!]{0,20}(medic|pastilla|tratamiento|insulina|metformin)/;
 
@@ -352,7 +415,7 @@ export function conditionGuide(latest: string, asked: string, products: Product[
     }
   }
   return {
-    kind: "plan", told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, care: topics.flatMap((t) => t.care ?? []),
+    kind: "plan", told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, summary: topics[0].summary, follow: topics[0].follow, care: topics.flatMap((t) => t.care ?? []),
     // «Tomo metformina», en respuesta a la pregunta de Winnie, vuelve a mostrar la lista ya ajustada.
     enforce: (inLatest.length > 0 || /^(si,? )?(tambien )?tomo\b/.test(now)) && items.length > 0 && !namesProduct && !AVOID_FORMAT.test(now),
   };
@@ -370,6 +433,7 @@ export function guideText(g: Guide): string {
   return [
     `PADECIMIENTO QUE CONSULTA: ${list(g.topics)}. ${g.enforce ? `Responde con el FORMATO POR PADECIMIENTO usando exactamente ${few ? `estos ${g.items.length} productos` : "estos 4 productos"}, en este orden y con estos ingredientes (escribe sus nombres tal cual)` : "Si sugieres productos, elige de esta lista y usa estos ingredientes; contesta primero lo que preguntó"}:`,
     ...g.items.map((i) => `- ${i.name} (${i.price}): ${list(i.ingredients)}; ${i.how}.`),
+    g.enforce ? "" : `Tu última lista cerró con la pregunta «${g.follow.ask}». Si la persona la está contestando, usa su respuesta: dile en 2 o 3 frases con cuál de estos empezaría y por qué, suma un hábito sencillo para ese momento y cierra con una pregunta corta. No repitas la lista.`,
     few ? `Son menos de 4 porque los demás no convienen con lo que cuenta la persona: dilo en una frase y no agregues otros.` : "",
     COLLAGEN_NOTE(g.items) ? `Aclara: ${COLLAGEN_NOTE(g.items)}` : "",
     g.care.length ? `Cuidado que debes mencionar: ${g.care.join(" ")}` : "",
@@ -377,7 +441,7 @@ export function guideText(g: Guide): string {
 }
 
 /** Lista por padecimiento lista para pintarse: siempre el mismo orden y sin párrafos largos. */
-export type Sheet = { intro: string; items: { id: string; name: string; ingredients: string[]; how: string; price: string | null }[]; price: string | null; notes: string[]; ask: string };
+export type Sheet = { intro: string; items: { id: string; name: string; ingredients: string[]; how: string; price: string | null }[]; price: string | null; notes: string[]; summary: string; ask: string; options: string[]; medication: boolean };
 export function sheetOf(g: Guide): Sheet | null {
   if (g.kind !== "plan") return null;
   const n = g.items.length;
@@ -390,7 +454,7 @@ export function sheetOf(g: Guide): Sheet | null {
     items: g.items.map((i) => ({ id: i.id, name: i.name, ingredients: i.ingredients, how: `${i.how[0].toUpperCase()}${i.how.slice(1)}.`, price: i.price === common ? null : i.price })),
     price: common ?? null,
     notes: [...g.care, COLLAGEN_NOTE(g.items), "Son un apoyo y no reemplazan tu tratamiento: coméntalo con tu médico antes de empezar."].filter(Boolean),
-    ask: g.told ? "¿Tomas algo más o tienes otra condición? Así ajusto la lista." : "¿Tomas algún medicamento o tienes otra condición? Así ajusto la lista.",
+    summary: g.summary, ask: g.follow.ask, options: g.follow.options, medication: !g.told,
   };
 }
 
@@ -404,7 +468,8 @@ export function composedAnswer(g: Guide): string {
     ...g.items.map((i) => `${i.name}: ${list(i.ingredients)}. ${i.how[0].toUpperCase()}${i.how.slice(1)}.`),
     prices.length === 1 ? `Precio${n > 1 ? " de cada uno" : ""}: ${prices[0]}.` : `Precios: ${g.items.map((i) => `${i.name}, ${i.price}`).join("; ")}.`,
     [COLLAGEN_NOTE(g.items), ...g.care, "Son un apoyo a tu bienestar y no reemplazan tu tratamiento: coméntalo con tu médico antes de empezar."].filter(Boolean).join(" "),
-    `${n > 1 ? "No necesitas tomarlos todos. " : ""}¿Tomas algún medicamento o tienes otra condición? Con eso afino la selección.`,
+    `En resumen: ${g.summary[0].toLowerCase()}${g.summary.slice(1)}${n > 1 ? " No necesitas tomarlos todos." : ""}`,
+    `${g.follow.ask}${g.told ? "" : " Si tomas algún medicamento, dímelo y ajusto la lista."}`,
   ].join("\n\n");
 }
 

@@ -106,10 +106,14 @@ function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { she
         <div className="text-[13px] font-extrabold text-[var(--navy)]">Ten en cuenta</div>
         <ul className="mt-1 list-disc space-y-1 pl-4 text-[12.5px] leading-[1.45] text-[#4a4547]">{sheet.notes.map((n) => <li key={n}>{n}</li>)}</ul>
       </div>
-      {last && <div className={BUBBLE}>{sheet.ask}</div>}
+      <div className={BUBBLE}>
+        <strong className="text-[var(--navy)]">En resumen:</strong> {sheet.summary.charAt(0).toLowerCase() + sheet.summary.slice(1)}
+        {"\n\n"}
+        <span className="font-bold text-[var(--navy)]">{sheet.ask}</span>
+      </div>
       {last && <div className="flex flex-wrap gap-1.5">
-        {onDraft && <button type="button" onClick={() => onDraft("Tomo ")} className={reply}>Tomo un medicamento</button>}
-        {onAsk && rows.length > 1 && <button type="button" onClick={() => onAsk("¿Con cuál me conviene empezar?")} className={reply}>¿Con cuál empiezo?</button>}
+        {onAsk && sheet.options.map((o) => <button key={o} type="button" onClick={() => onAsk(o)} className={reply}>{o}</button>)}
+        {onDraft && sheet.medication && <button type="button" onClick={() => onDraft("Tomo ")} className={reply}>Tomo un medicamento</button>}
       </div>}
     </div>
   );
