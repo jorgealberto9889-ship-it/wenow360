@@ -11,13 +11,14 @@ import {
 } from "./questions";
 import { Landing } from "./landing";
 import { Result } from "./result";
+import { BreathStep } from "./breath";
 import { ScanStep, type ScanProvider } from "./scan";
 import {
   ArrowRight, CheckIcon, CheckRow, Chip, cx, noAutofill, OptionCard, PrimaryButton, QuestionHeader, Screen, Segmented,
   SubQuestion, Toggle, TopBar,
 } from "./ui";
 
-type Phase = "landing" | "consent" | "quiz" | "scan" | "contact" | "analyzing" | "result";
+type Phase = "landing" | "consent" | "quiz" | "scan" | "breath" | "contact" | "analyzing" | "result";
 
 const STEPS = [
   "about", "body", "primary", "secondary", "metrics", "commitment",
@@ -39,6 +40,7 @@ export function WeNowFlow({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SubmitResult | null>(null);
   const [scanToken, setScanToken] = useState<string | null>(null);
+  const [breathBpm, setBreathBpm] = useState<number | null>(null);
   // Las preguntas de opción única avanzan solas tras una pausa breve, como en el mockup.
   const [autoAdvanceTick, setAutoAdvanceTick] = useState(0);
 
@@ -152,6 +154,7 @@ export function WeNowFlow({
             contact: { name: draft.name, email: contact.email, phone: contact.phone },
             consents: { privacy: true, sensitiveData: sensitive, advisorContact: contact.advisor, marketing: contact.marketing },
             ...(scanToken ? { scanToken } : {}),
+            ...(breathBpm !== null ? { guidedBreathBpm: breathBpm } : {}),
           }),
         });
         if (!res.ok) throw new Error(String(res.status));
@@ -231,8 +234,18 @@ export function WeNowFlow({
       <ScanStep
         provider={scanProvider!}
         onBack={() => setPhase("quiz")}
-        onSkip={() => { setScanToken(null); setPhase("contact"); }}
-        onDone={(token) => { setScanToken(token); setPhase("contact"); }}
+        onSkip={(failed) => { setScanToken(null); setBreathBpm(null); setPhase(failed ? "breath" : "contact"); }}
+        onDone={(token, needsBreath) => { setScanToken(token); setBreathBpm(null); setPhase(needsBreath ? "breath" : "contact"); }}
+      />
+    );
+  }
+
+  if (phase === "breath") {
+    return (
+      <BreathStep
+        onBack={() => setPhase("scan")}
+        onSkip={() => { setBreathBpm(null); setPhase("contact"); }}
+        onDone={(bpm) => { setBreathBpm(bpm); setPhase("contact"); }}
       />
     );
   }

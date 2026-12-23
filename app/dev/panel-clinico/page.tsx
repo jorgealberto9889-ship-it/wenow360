@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { describeBiometrics } from "@/lib/engine/biometrics";
 import { describeLifestyle } from "@/lib/engine/lifestyle";
+import { describeEstimates } from "@/lib/engine/pulse";
 import type { Answers } from "@/lib/engine/answers";
 import { ClinicalPanel } from "@/app/_wenow/clinical-panel";
 
@@ -24,5 +25,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const key = caso && caso in SAMPLES ? (caso as keyof typeof SAMPLES) : "completo";
   const bio = describeBiometrics(SAMPLES[key]);
   const withAnswers = key === "basico" || key === "respuestas";
-  return <ClinicalPanel bio={bio} lifestyle={withAnswers ? describeLifestyle(ANSWERS, bio) : null} completedAt={new Date().toISOString()} />;
+  return <ClinicalPanel bio={bio} lifestyle={withAnswers ? describeLifestyle(ANSWERS, bio) : null} estimates={withAnswers ? describeEstimates(bio, null, 15) : null} completedAt={new Date().toISOString()} />;
 }

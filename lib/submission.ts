@@ -1,3 +1,4 @@
+import { BREATH_RANGE } from "./engine/pulse";
 import { z } from "zod";
 import { answersSchema } from "./engine/answers";
 
@@ -28,6 +29,8 @@ export const submissionSchema = z.object({
     marketing: z.boolean(),
   }),
   scanToken: z.string().max(2000).optional(),
+  // Respiración guiada (toques de la persona). Solo se muestra; no cambia las recomendaciones.
+  guidedBreathBpm: z.number().min(BREATH_RANGE[0]).max(BREATH_RANGE[1]).optional(),
 });
 
 export type Submission = z.output<typeof submissionSchema>;

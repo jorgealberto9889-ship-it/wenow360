@@ -124,6 +124,7 @@ export type ClientReading = {
   stressIndex?: number | null;
   parasympatheticActivity?: number | null;
   hrSeries?: number[] | null;
+  pulse?: { rmssdMs: number | null; breathBpm: number | null } | null;
 };
 
 // Reduce el pulso medido a 24 puntos plausibles equiespaciados (solo para dibujarlo).
@@ -160,6 +161,7 @@ export async function finishScanSession(sessionId: string, reading: ClientReadin
     stressIndex: extra(reading.stressIndex, PLAUSIBLE.stress),
     parasympatheticActivity: extra(reading.parasympatheticActivity, PLAUSIBLE.parasympathetic),
     hrSeries: onDevice ? compactSeries(reading.hrSeries) : null,
+    pulse: onDevice ? { rmssdMs: extra(reading.pulse?.rmssdMs, PLAUSIBLE.hrv), breathBpm: extra(reading.pulse?.breathBpm, PLAUSIBLE.respiratory) } : null,
   };
 
   await db
@@ -172,7 +174,7 @@ export async function finishScanSession(sessionId: string, reading: ClientReadin
     })
     .where(eq(schema.scanSessions.id, sessionId));
 
-  if (Object.values({ ...accepted, hrSeries: null }).every((v) => v === null)) {
+  if (Object.values({ ...accepted, hrSeries: null, pulse: null }).every((v) => v === null)) {
     return { ok: false as const, reason: "low_confidence" as const };
   }
   return {
@@ -184,6 +186,7 @@ export async function finishScanSession(sessionId: string, reading: ClientReadin
       hrv: accepted.hrvSdnnMs !== null || accepted.hrvLnrmssdMs !== null,
       stress: accepted.stressIndex !== null,
       parasympathetic: accepted.parasympatheticActivity !== null,
+      breathEstimated: accepted.pulse?.breathBpm != null,
     },
   };
 }

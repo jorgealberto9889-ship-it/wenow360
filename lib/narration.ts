@@ -1,6 +1,6 @@
 import "server-only";
 import {
-  AREAS_INTRO, areaReason, areaStatus, areaWhy, biometricInsights, bridgeText, introText, lifestyleInsights, offerSpeech, panelCta,
+  AREAS_INTRO, areaReason, areaStatus, areaWhy, biometricInsights, bridgeText, estimateInsights, introText, lifestyleInsights, offerSpeech, panelCta,
   PRIORITY_WORD, howToTake, kitPairs, productContent, productTip, reasonText, recap, topBenefits,
 } from "@/app/_wenow/copy";
 import type { Draft } from "@/app/_wenow/questions";
@@ -57,7 +57,7 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
         ...result.areas.map((a) => `${a.title}: ${areaStatus(a).toLowerCase()}. ${areaReason(a)} ${areaWhy(a)}`),
       ];
     case "biometric": {
-      const { biometric, lifestyle } = result;
+      const { biometric, lifestyle, estimates } = result;
       if (!biometric && !lifestyle) return [];
       const { items, note } = biometric ? biometricInsights(biometric, draft) : { items: [], note: null };
       return [
@@ -66,6 +66,7 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
           : "Este es tu panel de bienestar, a partir de lo que nos contaste. Es orientativo y no reemplaza un estudio clínico.",
         ...items.map((i) => `${i.label}: ${i.reading.toLowerCase()}. ${i.what} ${i.context}`),
         ...(note ? [note] : []),
+        ...(estimates ? estimateInsights(estimates) : []),
         ...(lifestyle ? lifestyleInsights(lifestyle, biometric?.values.stressIndex != null) : []),
       ];
     }

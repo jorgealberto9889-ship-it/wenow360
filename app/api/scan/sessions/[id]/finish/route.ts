@@ -14,6 +14,7 @@ const readingSchema = z.object({
   hrvLnrmssdMs: num.optional(),
   stressIndex: num.optional(),
   parasympatheticActivity: num.optional(),
+  pulse: z.object({ rmssdMs: num, breathBpm: num }).nullable().optional(),
   hrSeries: z.array(z.number().finite()).max(200).nullable().optional(),
 });
 

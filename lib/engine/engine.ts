@@ -2,6 +2,7 @@ import { BRAND } from "../brand";
 import { GOAL_LABELS, type Answers, type GoalId, type MetricId } from "./answers";
 import { describeBiometrics, respiratoryElevated, respiratoryStressBoost, stressElevated, type BiometricInput, type BiometricReading } from "./biometrics";
 import { describeLifestyle, type LifestyleReading } from "./lifestyle";
+import { describeEstimates, type BodyEstimates } from "./pulse";
 
 // Motor de recomendación de WeNow 360. Mecanismo heredado de WeNow 360 V2 (puntaje por objetivo y por
 // métrica, exclusiones de seguridad, pares incompatibles, kit de 3–4 productos) con el catálogo de
@@ -41,6 +42,8 @@ export type EngineResult = {
   biometric: BiometricReading | null;
   // Estrés y recuperación según las respuestas. Los resultados guardados antes del 2026-12-23 no lo traen.
   lifestyle?: LifestyleReading | null;
+  // Calma y respiración aproximadas (pulso o respiración guiada) cuando el escaneo no las midió.
+  estimates?: BodyEstimates | null;
   recommendations: Recommendation[];
 };
 
@@ -224,16 +227,16 @@ export function buildMedicalAttention(a: Answers): MedicalAttention | null {
   return null;
 }
 
-export function calculateResult(a: Answers, catalog: EngineProduct[], biometricInput: BiometricInput | null = null): EngineResult {
+export function calculateResult(a: Answers, catalog: EngineProduct[], biometricInput: BiometricInput | null = null, guidedBreathBpm: number | null = null): EngineResult {
   const habits = buildHabits(a);
   const areas = buildAreas(a);
   const analysisSummary = buildAnalysisSummary(a, areas);
   const medicalAttention = buildMedicalAttention(a);
   const biometric = describeBiometrics(biometricInput);
-  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric, lifestyle: describeLifestyle(a, biometric) };
+  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric, lifestyle: describeLifestyle(a, biometric), estimates: describeEstimates(biometric, biometricInput?.pulse ?? null, guidedBreathBpm) };
 
   const stop = (headline: string, explanation: string, reviewNotes: string[] = []): EngineResult => ({
-    ...base, lifestyle: null, stopped: true, headline, explanation, reviewNotes, recommendations: [],
+    ...base, lifestyle: null, estimates: null, stopped: true, headline, explanation, reviewNotes, recommendations: [],
   });
   if (a.age < 18) {
     return stop(`${BRAND.name} está disponible únicamente para mayores de 18 años`, "No generaremos recomendaciones para personas menores de edad.");

@@ -8,6 +8,8 @@ export type BiometricInput = {
   parasympatheticActivity?: number | null;
   // Pulso medido durante el minuto (hasta 24 puntos, solo Shen.AI): se dibuja en el panel.
   hrSeries?: number[] | null;
+  // Calculado en el teléfono con los tiempos entre latidos, si la licencia los entrega (lib/engine/pulse.ts).
+  pulse?: { rmssdMs: number | null; breathBpm: number | null } | null;
 };
 
 export type QualitativeReading = {
@@ -52,6 +54,13 @@ function classify(value: number | null, range: { low: number; high: number }, ty
   if (value < range.low) return { label: "Más pausada de lo típico", context: slow } as const;
   return { label: "Dentro de lo típico", context: typical } as const;
 }
+
+export const classifyBreath = (rpm: number | null) => classify(
+  rpm, RR,
+  "El rango típico en reposo es de 12 a 20 respiraciones por minuto.",
+  "Puede relacionarse con la tensión del día a día.",
+  "Una respiración pausada suele acompañar estados de calma.",
+);
 
 const clamp = (n: number) => Math.round(Math.min(100, Math.max(0, n)));
 
@@ -107,12 +116,7 @@ export function describeBiometrics(input: BiometricInput | null): BiometricReadi
       "Puede variar con el movimiento reciente, la cafeína o los nervios del momento.",
       "Es común en personas activas; si notas mareo o cansancio, coméntalo con un profesional.",
     ),
-    respiratoryRate: classify(
-      input.respiratoryRateBpm, RR,
-      "El rango típico en reposo es de 12 a 20 respiraciones por minuto.",
-      "Puede relacionarse con la tensión del día a día.",
-      "Una respiración pausada suele acompañar estados de calma.",
-    ),
+    respiratoryRate: classifyBreath(input.respiratoryRateBpm),
   };
   return reading.heartRate || reading.respiratoryRate || stress || values.hrvSdnnMs !== null || values.parasympatheticActivity !== null ? { ...reading, stress, values, wellness: summarizeWellness(values) } : null;
 }

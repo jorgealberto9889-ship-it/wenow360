@@ -1,6 +1,7 @@
 "use client";
 
 import { FULL_SCAN } from "@/lib/scan-plan";
+import { analyzeBeats, type PulseDetail } from "@/lib/engine/pulse";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckIcon, cx, PrimaryButton, Screen, TextButton, TopBar } from "./ui";
 
@@ -40,9 +41,9 @@ type VitalLensInstance = {
 
 type Reading = {
   heartRateBpm: number | null; heartRateConfidence: number | null; respiratoryRateBpm: number | null; respiratoryRateConfidence: number | null;
-  hrvSdnnMs?: number | null; hrvLnrmssdMs?: number | null; stressIndex?: number | null; parasympatheticActivity?: number | null; hrSeries?: number[] | null;
+  hrvSdnnMs?: number | null; hrvLnrmssdMs?: number | null; stressIndex?: number | null; parasympatheticActivity?: number | null; hrSeries?: number[] | null; pulse?: PulseDetail | null;
 };
-type Taken = { heart: boolean; respiratory: boolean; hrv?: boolean; stress?: boolean; parasympathetic?: boolean };
+type Taken = { breathEstimated?: boolean; heart: boolean; respiratory: boolean; hrv?: boolean; stress?: boolean; parasympathetic?: boolean };
 
 const FACE_HINT: Hint = { title: "Acomoda tu rostro dentro del óvalo", detail: "Busca luz de frente y acerca un poco el teléfono." };
 
@@ -72,6 +73,7 @@ type ShenaiSdk = {
     stress_index: number | null;
     parasympathetic_activity: number | null;
     average_signal_quality: number | null;
+    heartbeats?: { duration_ms: number }[] | null; // solo si la licencia incluye datos en bruto
     quality_metrics: { ppg_quality_index: number | null; breathing_quality_index: number | null } | null;
   } | null;
   MeasurementPreset: Record<"ONE_MINUTE_HR_HRV_BR", Enum>;
@@ -83,7 +85,7 @@ type ShenaiSdk = {
 
 export function ScanStep({
   provider, onBack, onDone, onSkip,
-}: { provider: ScanProvider; onBack: () => void; onDone: (scanToken: string) => void; onSkip: () => void }) {
+}: { provider: ScanProvider; onBack: () => void; onDone: (scanToken: string, needsBreath: boolean) => void; onSkip: (failed: boolean) => void }) {
   const seconds = SCAN_SECONDS[provider];
   const [status, setStatus] = useState<Status>({ kind: "intro" });
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -286,6 +288,7 @@ export function ScanStep({
             stressIndex: r.stress_index ?? null,
             parasympatheticActivity: r.parasympathetic_activity ?? null,
             hrSeries,
+            pulse: analyzeBeats(r.heartbeats?.map((b) => b.duration_ms)),
           });
         } catch (e) {
           // Cualquier error al leer el resultado: avisamos en lugar de dejar la pantalla congelada.
@@ -310,7 +313,7 @@ export function ScanStep({
     return (
       <Screen
         top={<TopBar progress={0.94} label="Opcional" />}
-        footer={<PrimaryButton onClick={() => onDone(status.token)}>Continuar <ArrowRight /></PrimaryButton>}
+        footer={<PrimaryButton onClick={() => onDone(status.token, !respiratory && !status.readings.breathEstimated)}>Continuar <ArrowRight /></PrimaryButton>}
       >
         <div className="flex flex-1 flex-col items-center justify-center pb-10 text-center">
           <span className="flex size-20 items-center justify-center rounded-full bg-[#e5f8ef] text-[#087748] motion-safe:animate-[pop_420ms_cubic-bezier(0.23,1,0.32,1)]">
@@ -340,7 +343,7 @@ export function ScanStep({
         scanning ? (
           <button
             type="button"
-            onClick={() => { stopAll(); onSkip(); }}
+            onClick={() => { stopAll(); onSkip(false); }}
             className="press w-full rounded-full border-[1.5px] border-[var(--line)] py-3.5 text-[13.5px] font-bold text-[var(--muted)]"
           >
             Cancelar y omitir
@@ -348,7 +351,7 @@ export function ScanStep({
         ) : (
           status.kind === "failed" ? (
             <div className="flex flex-col gap-2.5">
-              <PrimaryButton onClick={onSkip}>Continuar sin este paso</PrimaryButton>
+              <PrimaryButton onClick={() => onSkip(true)}>Continuar sin este paso</PrimaryButton>
               <button type="button" onClick={start} className="press w-full rounded-full border-[1.5px] border-[var(--line)] bg-white py-3.5 text-[14px] font-bold text-[var(--navy)]">
                 Intentar de nuevo
               </button>
@@ -356,7 +359,7 @@ export function ScanStep({
           ) : (
             <>
               <PrimaryButton onClick={start}>Escanear mi rostro ({seconds} segundos)</PrimaryButton>
-              <TextButton onClick={onSkip}>Omitir este paso</TextButton>
+              <TextButton onClick={() => onSkip(false)}>Omitir este paso</TextButton>
             </>
           )
         )
@@ -414,7 +417,7 @@ export function ScanStep({
             </div>
           ))}
           <p className="mt-4 text-[11px] leading-normal text-[#8a8587]">
-            Al tocar «Escanear», autorizas este uso de tu cámara para medir {provider !== "shenai" ? "estos dos datos" : FULL_SCAN ? "estos cinco datos" : "tu pulso (y tu respiración, si la lectura lo permite)"}. {provider === "shenai"
+            Al tocar «Escanear», autorizas este uso de tu cámara para medir {provider !== "shenai" ? "estos dos datos" : FULL_SCAN ? "estos cinco datos" : "tu pulso y estimar con él tu nivel de calma y tu respiración, si la lectura lo permite"}. {provider === "shenai"
               ? "El video se procesa en tu propio teléfono con la tecnología de Shen.AI, nuestro proveedor, y no se almacena."
               : "El video se procesa con VitalLens, nuestro proveedor, y no se almacena."}
           </p>

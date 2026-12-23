@@ -6,6 +6,7 @@ import { GOAL_LABELS, type GoalId, type MetricId } from "@/lib/engine/answers";
 import type { BiometricReading } from "@/lib/engine/biometrics";
 import type { EngineResult } from "@/lib/engine/engine";
 import type { LifestyleReading } from "@/lib/engine/lifestyle";
+import type { BodyEstimates } from "@/lib/engine/pulse";
 import { FULL_SCAN } from "@/lib/scan-plan";
 import type { Recommendation, WellnessArea } from "@/lib/engine/engine";
 import { BRAND } from "@/lib/brand";
@@ -85,6 +86,14 @@ export function lifestyleInsights(l: LifestyleReading, stressMeasured: boolean) 
   return [
     ...(stressMeasured ? [] : [`Tu nivel de estrés, según tus respuestas: ${l.stress.label.toLowerCase()}, ${l.stress.score.toFixed(1)} de 10. ${l.stress.context}`]),
     `Tu recuperación, según tus respuestas: ${l.recovery.label.toLowerCase()}, ${l.recovery.score} de 100. ${l.recovery.context}`,
+  ];
+}
+
+export const BREATH_SOURCE = { guided: "Contada con tus toques", beats: "Estimada a partir de tus latidos" } as const;
+export function estimateInsights(e: BodyEstimates) {
+  return [
+    ...(e.calm ? [`Tu calma y recuperación, estimada a partir de tu pulso: ${e.calm.label.toLowerCase()}. ${e.calm.context}`] : []),
+    ...(e.breath ? [`Tu respiración, ${BREATH_SOURCE[e.breath.source].toLowerCase()}: unas ${Math.round(e.breath.bpm)} por minuto. ${e.breath.reading.context}`] : []),
   ];
 }
 

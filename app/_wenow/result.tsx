@@ -125,6 +125,7 @@ function ResultActs({ saved, draft, name, distributor, voice, seq, assistantToke
       <ClinicalPanel
         bio={saved.result.biometric}
         lifestyle={saved.result.lifestyle}
+        estimates={saved.result.estimates}
         completedAt={saved.completedAt}
         footer={<NextButton key="panel" voice={voice} onClick={() => goTo(2)}>Ver lo que encontramos</NextButton>}
       />

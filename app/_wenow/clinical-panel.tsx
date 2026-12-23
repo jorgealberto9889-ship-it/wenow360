@@ -4,6 +4,8 @@ import Image from "next/image";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { BiometricReading, BiometricValues } from "@/lib/engine/biometrics";
 import type { LifestyleReading } from "@/lib/engine/lifestyle";
+import type { BodyEstimates } from "@/lib/engine/pulse";
+import { BREATH_SOURCE } from "./copy";
 import { FULL_SCAN } from "@/lib/scan-plan";
 import { Chevron, Collapse, cx } from "./ui";
 import { useInView } from "./trust";
@@ -216,7 +218,7 @@ function ScoreRing({ score, color }: { score: number; color: string }) {
 const rangeTone = (label?: string): Tone => (label === "Dentro de lo típico" ? OK : WARN);
 const shortRange = (label?: string) => (label === "Dentro de lo típico" ? "Normal" : label === "Ligeramente acelerada" ? "Elevada" : "Baja");
 
-export function ClinicalPanel({ bio, lifestyle, completedAt, footer }: { bio: BiometricReading | null; lifestyle?: LifestyleReading | null; completedAt?: string; footer?: ReactNode }) {
+export function ClinicalPanel({ bio, lifestyle, estimates, completedAt, footer }: { bio: BiometricReading | null; lifestyle?: LifestyleReading | null; estimates?: BodyEstimates | null; completedAt?: string; footer?: ReactNode }) {
   const v = bio?.values ?? EMPTY;
   // Una medición vacía se anuncia como «Sin lectura» solo si el plan contratado sí la entrega.
   const show = (measured: boolean) => measured || (bio !== null && (FULL_SCAN || !lifestyle));
@@ -364,10 +366,12 @@ export function ClinicalPanel({ bio, lifestyle, completedAt, footer }: { bio: Bi
           </Metric>}
         </div></>}
 
+        {estimates && <EstimatesSection estimates={estimates} />}
+
         {lifestyle && <AnswersSection lifestyle={lifestyle} stressMeasured={v.stressIndex !== null} />}
 
         <p className="mt-6 text-[11.5px] leading-[1.65] text-[var(--muted)]">
-          {bio ? "Medición con tecnología Shen.AI. " : ""}{lifestyle ? "Lo marcado «Según tus respuestas» es un cálculo de WeNow, no una medición. " : ""}Orientación de bienestar: no es un dispositivo médico ni un diagnóstico. Si tienes síntomas o dudas sobre tu salud, consulta a un profesional.
+          {bio ? "Medición con tecnología Shen.AI. " : ""}{estimates ? "Lo marcado como aproximado no lo midió la cámara directamente. " : ""}{lifestyle ? "Lo marcado «Según tus respuestas» es un cálculo de WeNow, no una medición. " : ""}Orientación de bienestar: no es un dispositivo médico ni un diagnóstico. Si tienes síntomas o dudas sobre tu salud, consulta a un profesional.
         </p>
       </div>
 
@@ -386,6 +390,45 @@ export function ClinicalPanel({ bio, lifestyle, completedAt, footer }: { bio: Bi
 function StressNumber({ value }: { value: number }) {
   const n = useCountUp(value, useSeen(), 1400);
   return <span className="text-[28px] leading-none font-extrabold text-[var(--navy)] tabular-nums">{n.toFixed(1)}</span>;
+}
+
+// Calma y respiración aproximadas. La calma se muestra como nivel, sin porcentaje: el pulso no alcanza para más.
+function EstimatesSection({ estimates: { calm, breath } }: { estimates: BodyEstimates }) {
+  const tone = calm?.label === "Alta" ? OK : calm?.label === "Media" ? NEUTRAL : WARN;
+  const level = calm?.label === "Alta" ? 3 : calm?.label === "Media" ? 2 : 1;
+  return (
+    <>
+      <h2 className="mt-7 text-[19px] font-extrabold tracking-[-0.015em] text-[var(--navy)]">Aproximado</h2>
+      <p className="mt-1 mb-3 text-[13px] leading-[1.5] text-[var(--muted)]">Son estimaciones para orientarte. No cambian tu índice ni tus recomendaciones.</p>
+      <div className="grid gap-3.5 sm:grid-cols-2">
+        {calm && (
+          <Metric
+            wide={!breath} title="Calma y recuperación" tint={MAGENTA} tone={tone} status={calm.label} delay={0}
+            icon={<><path d="M12 21c-4-3-7-6-7-10 3 0 5 1 7 3 2-2 4-3 7-3 0 4-3 7-7 10Z" /><path d="M12 14V8" /></>}
+            explain={`Aproxima la actividad parasimpática, la rama de calma de tu sistema nervioso. ${calm.source === "beats" ? "Se estima con las pequeñas diferencias de tiempo entre tus latidos." : "Se estima con tu pulso en reposo: un pulso más bajo suele acompañar más calma."} Tu condición física, la cafeína, los nervios o algunos medicamentos también la cambian.`}
+          >
+            <div className="flex gap-1.5" role="img" aria-label={`Nivel de calma ${calm.label.toLowerCase()}`}>
+              {[1, 2, 3].map((n) => <span key={n} className="h-3 flex-1 rounded-full" style={{ background: n <= level ? tone.line : "#ece6e9" }} />)}
+            </div>
+            <div className="mt-1.5 flex justify-between text-[11px] text-[#a3a2a2]"><span>Más activación</span><span>Más calma</span></div>
+            <p className="mt-3 text-[12px] leading-snug text-[var(--muted)]">{calm.context}</p>
+            <p className="mt-1.5 text-[11px] font-semibold text-[#6f6a6c]">Estimado a partir de tu pulso</p>
+          </Metric>
+        )}
+        {breath && (
+          <Metric
+            wide={!calm} title="Respiración" tint="#383838" tone={rangeTone(breath.reading.label)} status={shortRange(breath.reading.label)} delay={120}
+            icon={<><path d="M9 4v8c0 3-2 5-5 5V9c0-2 2-5 5-5Z" /><path d="M15 4v8c0 3 2 5 5 5V9c0-2-2-5-5-5Z" /></>}
+            explain={`Cuántas veces respiras por minuto en reposo. Lo típico es de 12 a 20. ${breath.reading.context} Poner atención a la respiración puede cambiarla un poco.`}
+          >
+            <Big value={breath.bpm} unit="rpm" />
+            <div className="mt-2"><BreathBars rpm={breath.bpm} color={rangeTone(breath.reading.label).line} /></div>
+            <p className="mt-1.5 text-[11px] font-semibold text-[#6f6a6c]">{BREATH_SOURCE[breath.source]}</p>
+          </Metric>
+        )}
+      </div>
+    </>
+  );
 }
 
 // Estrés y recuperación calculados con el cuestionario. La etiqueta de origen es parte de la tarjeta, no una nota al pie.
