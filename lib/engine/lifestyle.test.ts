@@ -13,7 +13,7 @@ const base: AnswersInput = {
   tobacco: "never", alcohol: "none", caffeineSensitive: "no", swallowing: "no",
   dietary: ["none"], medications: ["none"], conditions: ["none"], conditionDetails: "", medicationDetails: "",
 };
-const run = (patch: Partial<AnswersInput> = {}, bio: Parameters<typeof calculateResult>[2] = null) => calculateResult(answersSchema.parse({ ...base, ...patch }), catalog, bio);
+const run = (patch: Partial<AnswersInput> = {}, bio: Parameters<typeof calculateResult>[2] = null, estimate = true) => calculateResult(answersSchema.parse({ ...base, ...patch }), catalog, bio, estimate);
 const worst: Partial<AnswersInput> = { metrics: { ...base.metrics, stress: 3, sleep: 3, energy: 3 }, sleepHours: "under-5", activityLevel: "sedentary", tobacco: "current", alcohol: "frequent" };
 
 test("extremos: las escalas van de 0 a 10 y de 0 a 100", () => {
@@ -50,4 +50,14 @@ test("sin escaneo hay lectura según respuestas y no cambia los productos", () =
 
 test("si no se genera recomendación (menor de edad) tampoco hay lectura", () => {
   assert.equal(run({ age: 15 }).lifestyle, null);
+});
+
+test("con el plan completo solo hay mediciones: nada se estima, ni con escaneo ni sin él", () => {
+  const bio = { heartRateBpm: 70, respiratoryRateBpm: 15, hrvSdnnMs: 48, hrvLnrmssdMs: 3.6, stressIndex: 3.1, parasympatheticActivity: 55 };
+  for (const b of [bio, null]) {
+    const r = run(worst, b, false);
+    assert.deepEqual([r.lifestyle, r.estimates], [null, null]);
+  }
+  const v = run(worst, bio, false).biometric!.values;
+  assert.deepEqual([v.respiratoryRateBpm, v.hrvSdnnMs, v.stressIndex, v.parasympatheticActivity], [15, 48, 3.1, 55]);
 });

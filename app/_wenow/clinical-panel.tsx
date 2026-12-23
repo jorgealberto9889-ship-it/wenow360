@@ -5,7 +5,6 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { BiometricReading, BiometricValues } from "@/lib/engine/biometrics";
 import type { LifestyleReading } from "@/lib/engine/lifestyle";
 import type { BodyEstimates } from "@/lib/engine/pulse";
-import { FULL_SCAN } from "@/lib/scan-plan";
 import { Chevron, Collapse, cx } from "./ui";
 import { useInView } from "./trust";
 
@@ -220,7 +219,7 @@ const shortRange = (label?: string) => (label === "Dentro de lo típico" ? "Norm
 export function ClinicalPanel({ bio, lifestyle, estimates, completedAt, footer }: { bio: BiometricReading | null; lifestyle?: LifestyleReading | null; estimates?: BodyEstimates | null; completedAt?: string; footer?: ReactNode }) {
   const v = bio?.values ?? EMPTY;
   // Una medición vacía se anuncia como «Sin lectura» solo si el plan contratado sí la entrega.
-  const show = (available: boolean) => available || (bio !== null && (FULL_SCAN || !lifestyle));
+  const show = (available: boolean) => available || (bio !== null && !lifestyle);
   const calm = estimates?.calm ?? null;
   const breath = bio?.respiratoryRate ?? estimates?.breath?.reading ?? null;
   const perceived = v.stressIndex === null ? (lifestyle?.stress ?? null) : null;

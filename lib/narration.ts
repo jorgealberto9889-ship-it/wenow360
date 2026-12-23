@@ -64,7 +64,7 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
       return [
         `Este es tu panel de ${biometric ? "mediciones" : "bienestar"}. Es orientativo y no reemplaza un estudio clínico.`,
         ...items.map((i) => `${i.label}: ${i.reading.toLowerCase()}. ${i.what} ${i.context}`),
-        ...(note ? [note] : []),
+        ...(note && !lifestyle ? [note] : []),
         ...(perceived ? lifestyleInsights(perceived) : []),
         ...(estimates ? estimateInsights(estimates) : []),
       ];

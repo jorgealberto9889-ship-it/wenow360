@@ -29,7 +29,7 @@ const item = (icon: string, title: string, detail: string) =>
 <td valign="top" style="padding:10px 0;font-size:14px;line-height:1.5;color:${INK}"><strong style="color:${NAVY}">${esc(title)}</strong><br>${esc(detail)}</td></tr>`;
 
 const PROSPECT_FEATURES: [string, string, string][] = [
-  ["📷", "Escaneo facial en un minuto", "Con la cámara del celular leemos su pulso, sin tocar nada. Opcional y sin guardar video."],
+  ["📷", "Escaneo facial en un minuto", "Con la cámara del celular leemos su pulso y su respiración, sin tocar nada. Opcional y sin guardar video."],
   ["🎧", "Un resultado que se escucha", "Su evaluación narrada con voz, en tres partes: lo que nos contó, lo que encontramos y su camino personalizado."],
   ["✨", `${BRAND.assistantName}, asistente con inteligencia artificial`, "Resuelve sus dudas sobre ingredientes, productos y precios en cualquier momento, y le invita a hablar contigo."],
   ["🎯", "Recomendaciones personalizadas", `Un kit con productos ${BRAND.productLine} elegido según sus objetivos, hábitos y seguridad.`],

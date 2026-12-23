@@ -1,4 +1,5 @@
 import { byGender } from "../gender";
+import { FULL_SCAN } from "../scan-plan";
 import { BRAND } from "../brand";
 import { GOAL_LABELS, type Answers, type GoalId, type MetricId } from "./answers";
 import { describeBiometrics, respiratoryElevated, respiratoryStressBoost, stressElevated, type BiometricInput, type BiometricReading } from "./biometrics";
@@ -228,13 +229,13 @@ export function buildMedicalAttention(a: Answers): MedicalAttention | null {
   return null;
 }
 
-export function calculateResult(a: Answers, catalog: EngineProduct[], biometricInput: BiometricInput | null = null): EngineResult {
+export function calculateResult(a: Answers, catalog: EngineProduct[], biometricInput: BiometricInput | null = null, estimate = !FULL_SCAN): EngineResult {
   const habits = buildHabits(a);
   const areas = buildAreas(a);
   const analysisSummary = buildAnalysisSummary(a, areas);
   const medicalAttention = buildMedicalAttention(a);
   const biometric = describeBiometrics(biometricInput);
-  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric, lifestyle: describeLifestyle(a, biometric), estimates: describeEstimates(biometric, biometricInput?.pulse ?? null) };
+  const base = { engineVersion: ENGINE_VERSION, areas, analysisSummary, medicalAttention, habits, biometric, lifestyle: estimate ? describeLifestyle(a, biometric) : null, estimates: estimate ? describeEstimates(biometric, biometricInput?.pulse ?? null) : null };
 
   const stop = (headline: string, explanation: string, reviewNotes: string[] = []): EngineResult => ({
     ...base, lifestyle: null, estimates: null, stopped: true, headline, explanation, reviewNotes, recommendations: [],

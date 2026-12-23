@@ -7,7 +7,6 @@ import type { BiometricReading } from "@/lib/engine/biometrics";
 import type { EngineResult } from "@/lib/engine/engine";
 import type { LifestyleReading } from "@/lib/engine/lifestyle";
 import type { BodyEstimates } from "@/lib/engine/pulse";
-import { FULL_SCAN } from "@/lib/scan-plan";
 import type { Recommendation, WellnessArea } from "@/lib/engine/engine";
 import { BRAND } from "@/lib/brand";
 import { KIT_TOTAL, SHIPPING, kitOffer } from "@/lib/kit";
@@ -139,7 +138,7 @@ export function biometricInsights(bio: BiometricReading, draft: Draft) {
       context: "Un valor más alto indica más influencia de la rama de calma y recuperación.",
     });
   }
-  const note = FULL_SCAN && !bio.respiratoryRate ? "Tu respiración no se pudo leer con suficiente claridad esta vez, así que no la usamos." : null;
+  const note = !bio.respiratoryRate ? "Tu respiración no se pudo leer con suficiente claridad esta vez, así que no la usamos." : null;
   return { items, note };
 }
 
