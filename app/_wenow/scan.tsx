@@ -321,7 +321,7 @@ export function ScanStep({
           </span>
           <h1 className="mt-5 text-[23px] font-extrabold tracking-[-0.015em] text-[var(--navy)]">¡Escaneo completado!</h1>
           <p className="mt-2.5 max-w-[300px] text-[14px] leading-[1.55] text-[#4a4547]">
-            Leímos {read} con claridad y ya forma parte de tu evaluación. Lo verás en tu panel de bienestar.
+            Leímos {read} con claridad y ya forma parte de tu evaluación. Lo verás en tu panel de mediciones.
           </p>
           {FULL_SCAN && !respiratory && (
             <p className="mt-3 max-w-[300px] text-[12.5px] leading-normal text-[var(--muted)]">
@@ -391,7 +391,7 @@ export function ScanStep({
           <p className="mt-2.5 text-[13.5px] leading-[1.55] text-[#4a4547]">
             {provider === "shenai"
               ? !FULL_SCAN
-                ? `Con la cámara de tu teléfono medimos tu pulso en ${seconds} segundos, sin tocar nada. Tu nivel de estrés y tu recuperación los calculamos con tus respuestas.`
+                ? `Con la cámara de tu teléfono medimos tu pulso en ${seconds} segundos, sin tocar nada. Lo verás junto con tus demás indicadores.`
                 : `Con la cámara de tu teléfono medimos tu pulso, tu variabilidad cardiaca, tu respiración, tu índice de estrés y tu actividad parasimpática en ${seconds} segundos, sin tocar nada.`
               : `Con la cámara de tu teléfono podemos leer tu frecuencia cardiaca y tu frecuencia respiratoria en ${seconds} segundos, sin tocar nada.`}
           </p>

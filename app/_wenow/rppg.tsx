@@ -134,7 +134,7 @@ const STAGES = [
 const STEPS = [
   ["01", "Enciende tu cámara", "Con buena luz y de frente, desde tu celular o computadora."],
   ["02", "Mírala unos segundos", "Sin tocar nada: la cámara observa tu rostro, menos de un minuto."],
-  ["03", "Recibe tu lectura", FULL_SCAN ? "Cinco mediciones en un panel propio, que además enriquecen tu evaluación." : "Tu pulso en un panel propio, junto con tu nivel de estrés y tu recuperación según tus respuestas."],
+  ["03", "Recibe tu lectura", FULL_SCAN ? "Cinco mediciones en un panel propio, que además enriquecen tu evaluación." : "Tu pulso y más indicadores de bienestar, en un panel propio."],
 ];
 
 const STAGE_MS = 4200;

@@ -37,7 +37,7 @@ function titlesFor(saved: SubmitResult): Record<string, string> {
   return {
     recap: "Lo que nos contaste",
     areas: "Tu resumen de bienestar",
-    biometric: saved.result.lifestyle ? "Tu panel de bienestar" : "Tu panel de mediciones",
+    biometric: saved.result.biometric ? "Tu panel de mediciones" : "Tu panel de bienestar",
     analysis: "¿Qué significa tu resultado?",
     habits: "Hábitos sugeridos",
     bridge: "Lo que sigue",

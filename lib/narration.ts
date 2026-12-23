@@ -59,15 +59,15 @@ export function narrationParagraphs(section: string, saved: SubmitResult, draft:
     case "biometric": {
       const { biometric, lifestyle, estimates } = result;
       if (!biometric && !lifestyle) return [];
+      const perceived = biometric?.values?.stressIndex == null ? lifestyle : null;
+      const estimated = Boolean(perceived || estimates);
       const { items, note } = biometric ? biometricInsights(biometric, draft) : { items: [], note: null };
       return [
-        !lifestyle ? "Este es tu panel de mediciones, a partir de tu escaneo. Es orientativo y no reemplaza un estudio clínico."
-          : biometric ? "Este es tu panel de bienestar. Reúne lo que midió la cámara y lo que nos contaste. Es orientativo y no reemplaza un estudio clínico."
-          : "Este es tu panel de bienestar, a partir de lo que nos contaste. Es orientativo y no reemplaza un estudio clínico.",
+        `Este es tu panel de ${biometric ? "mediciones" : "bienestar"}. ${estimated ? "Incluye valores estimados. " : ""}Es orientativo y no reemplaza un estudio clínico.`,
         ...items.map((i) => `${i.label}: ${i.reading.toLowerCase()}. ${i.what} ${i.context}`),
         ...(note ? [note] : []),
+        ...(perceived ? lifestyleInsights(perceived) : []),
         ...(estimates ? estimateInsights(estimates) : []),
-        ...(lifestyle ? lifestyleInsights(lifestyle, biometric?.values.stressIndex != null) : []),
       ];
     }
     case "analysis":

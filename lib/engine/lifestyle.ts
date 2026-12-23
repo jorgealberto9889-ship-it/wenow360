@@ -2,7 +2,7 @@ import type { Answers } from "./answers";
 import { breathScore, heartScore, type BiometricReading, type WellnessSummary } from "./biometrics";
 
 // Nivel de estrés percibido y recuperación, calculados SOLO con lo que la persona respondió. No son mediciones del
-// cuerpo: donde se muestren deben decir «según tus respuestas». La variabilidad cardiaca (ms) y la actividad
+// cuerpo: el panel avisa al pie que incluye valores estimados. La variabilidad cardiaca (ms) y la actividad
 // parasimpática (%) no se estiman, porque no se pueden conocer con un cuestionario.
 // No cambian las recomendaciones: esas mismas respuestas ya puntúan en el motor.
 // Los pesos son una propuesta de WeNow, no una escala clínica validada.
@@ -26,9 +26,9 @@ function perceivedStress(a: Answers): LifestyleReading["stress"] {
     m.energy > 0 && `Cansancio: ${FREQUENCY[m.energy]}`,
     short > 0 && (a.sleepHours === "under-5" ? "Duermes menos de 5 horas" : "Duermes de 5 a 6 horas"),
   ].filter((x): x is string => Boolean(x));
-  if (score >= 6.5) return { score, factors, label: "Alto", context: "Lo que nos contaste habla de una tensión frecuente. Empieza por pausas cortas y una rutina de descanso; si te rebasa, busca apoyo profesional." };
+  if (score >= 6.5) return { score, factors, label: "Alto", context: "Tu nivel de tensión es alto. Empieza por pausas cortas y una rutina de descanso; si te rebasa, busca apoyo profesional." };
   if (score >= 3.5) return { score, factors, label: "Moderado", context: "Hay tensión en tu día a día. Pequeñas pausas y dormir mejor suelen ayudar." };
-  return { score, factors, label: "Bajo", context: "Por lo que nos contaste, la tensión no domina tu día a día. Conserva lo que ya te funciona." };
+  return { score, factors, label: "Bajo", context: "La tensión no domina tu día a día. Conserva lo que ya te funciona." };
 }
 
 function recovery(a: Answers): LifestyleReading["recovery"] {
@@ -64,7 +64,7 @@ export function describeLifestyle(a: Answers, bio: BiometricReading | null): Lif
   ];
   const score = Math.round(parts.reduce((s, p) => s + p.score, 0) / parts.length);
   const [label, message]: [WellnessSummary["label"], string] =
-    score >= 80 ? ["Óptimo", "Tus respuestas muestran una buena base. Mantén tus hábitos."]
+    score >= 80 ? ["Óptimo", "Tienes una buena base. Mantén tus hábitos."]
     : score >= 60 ? ["Bueno", "Tienes una buena base y espacio para cuidarte un poco más."]
     : ["A cuidar", "Hay áreas que piden atención. Un cambio pequeño y constante es buen comienzo."];
   return { stress, recovery: rec, wellness: { score, label, message, inRange: parts.filter((p) => p.ok).length, total: parts.length } };

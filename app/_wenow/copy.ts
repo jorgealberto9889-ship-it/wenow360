@@ -79,21 +79,14 @@ export const areaWhy = (area: WellnessArea) => (area.metric ? WHY_IT_MATTERS[are
 export const areaStatus = (area: WellnessArea) => AREA_STATUS[area.score];
 
 // Botón que abre el panel (también lo dice la voz). Sin escaneo ni lectura según respuestas, no hay panel.
-export const panelCta = (r: EngineResult) => (r.lifestyle ? "Ver mi panel de bienestar" : r.biometric ? "Ver mi panel de mediciones" : null);
+export const panelCta = (r: EngineResult) => (r.biometric ? "Ver mi panel de mediciones" : r.lifestyle ? "Ver mi panel de bienestar" : null);
 
-// Lo que se cuenta del estrés y la recuperación: siempre aclara que sale de las respuestas, no del escaneo.
-export function lifestyleInsights(l: LifestyleReading, stressMeasured: boolean) {
-  return [
-    ...(stressMeasured ? [] : [`Tu nivel de estrés, según tus respuestas: ${l.stress.label.toLowerCase()}, ${l.stress.score.toFixed(1)} de 10. ${l.stress.context}`]),
-    `Tu recuperación, según tus respuestas: ${l.recovery.label.toLowerCase()}, ${l.recovery.score} de 100. ${l.recovery.context}`,
-  ];
-}
-
-export const BREATH_SOURCE = { guided: "Contada con tus toques", beats: "Estimada a partir de tus latidos" } as const;
+// Lo que se cuenta de los indicadores estimados. No detalla el origen; la voz avisa una vez que hay valores estimados.
+export const lifestyleInsights = (l: LifestyleReading) => [`Índice de estrés: ${l.stress.label.toLowerCase()}, ${l.stress.score.toFixed(1)} de 10. ${l.stress.context}`];
 export function estimateInsights(e: BodyEstimates) {
   return [
-    ...(e.calm ? [`Tu calma y recuperación, estimada a partir de tu pulso: ${e.calm.label.toLowerCase()}. ${e.calm.context}`] : []),
-    ...(e.breath ? [`Tu respiración, ${BREATH_SOURCE[e.breath.source].toLowerCase()}: unas ${Math.round(e.breath.bpm)} por minuto. ${e.breath.reading.context}`] : []),
+    ...(e.breath ? [`Respiración: unas ${Math.round(e.breath.bpm)} por minuto. ${e.breath.reading.context}`] : []),
+    ...(e.calm ? [`Actividad parasimpática: ${e.calm.label.toLowerCase()}. ${e.calm.context}`] : []),
   ];
 }
 

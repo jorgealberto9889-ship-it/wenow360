@@ -68,9 +68,9 @@ export function describeEstimates(bio: BiometricReading | null, detail: PulseDet
     const label = rmssd !== null ? (rmssd >= 42 ? "Alta" : rmssd >= 20 ? "Media" : "Baja") : hr! <= 65 ? "Alta" : hr! <= 80 ? "Media" : "Baja";
     calm = {
       label, source: rmssd !== null ? "beats" : "pulse",
-      context: label === "Alta" ? "Tu pulso sugiere que tu cuerpo estaba en un momento de calma."
-        : label === "Media" ? "Tu pulso sugiere un punto intermedio entre activación y calma."
-        : "Tu pulso sugiere que tu cuerpo estaba más activo que en calma. Unos minutos de respiración lenta pueden ayudarte.",
+      context: label === "Alta" ? "Tu cuerpo parece estar en un momento de calma."
+        : label === "Media" ? "Estás en un punto intermedio entre activación y calma."
+        : "Tu cuerpo parece estar más activo que en calma. Unos minutos de respiración lenta pueden ayudarte.",
     };
   }
   const bpm = bio?.values.respiratoryRateBpm != null ? null : (guidedBreathBpm ?? detail?.breathBpm ?? null);

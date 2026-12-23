@@ -68,7 +68,7 @@ export function BreathStep({ onBack, onDone, onSkip }: { onBack: () => void; onD
         <div className="flex flex-1 flex-col items-center justify-center pb-10 text-center">
           <p className="text-[56px] leading-none font-extrabold text-[var(--navy)] tabular-nums">{bpm}</p>
           <h1 className="mt-3 text-[20px] font-extrabold text-[var(--navy)]">respiraciones por minuto</h1>
-          <p className="mt-2.5 max-w-[300px] text-[14px] leading-[1.55] text-[#4a4547]">Es un aproximado a partir de tus toques. Lo verás en tu panel de bienestar.</p>
+          <p className="mt-2.5 max-w-[300px] text-[14px] leading-[1.55] text-[#4a4547]">Es un valor aproximado. Lo verás en tu panel.</p>
         </div>
       </Screen>
     );

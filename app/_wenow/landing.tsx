@@ -8,6 +8,7 @@ import { Ring360 } from "./ring";
 import { OPEN_WINNIE_EVENT, WinnieOrb } from "./winnie-orb";
 import { RppgSection } from "./rppg";
 import { MemberTools } from "./member-tools";
+import { PromoVideo } from "./promo-video";
 import { QualitySeals } from "./trust";
 import { WinniePublic } from "./winnie-public";
 import type { Distributor } from "./questions";
@@ -131,6 +132,8 @@ export function Landing({
           <TrustList />
         </div>
       </section>
+
+      <PromoVideo onStart={onStart} />
 
       {/* Cómo funciona */}
       <section id="como-funciona" className="mx-auto w-full max-w-[1180px] scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-24">
