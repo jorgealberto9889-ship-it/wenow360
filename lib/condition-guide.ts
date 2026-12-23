@@ -11,16 +11,23 @@ export const PLAN_SIZE = 4;
 export const ENDO_INGREDIENTS = ["cannabidiol", "terpenos", "flavonoides"];
 
 type Item = { id: string; ingredients: [string, string, string]; how: string };
-// `summary` explica la idea en conjunto y `follow` es la pregunta con la que sigue la conversación. No nombran productos: la
+// `why` explica por qué convienen esos productos, `science` son datos de ingredientes (solo se muestran los de la lista; hechos
+// generales, sin citar autores ni cifras de efecto) y `follow` es la pregunta con la que sigue la conversación. No nombran productos: la
 // lista cambia según lo que cuente la persona.
 type Follow = { ask: string; options: string[] };
-type Condition = { name: string; summary: string; follow: Follow; match: RegExp; pool: Item[]; care?: string };
+type Condition = { name: string; why: string; science: [ingredient: string, fact: string][]; follow: Follow; match: RegExp; pool: Item[]; care?: string };
 const item = (id: string, ingredients: Item["ingredients"], how: string): Item => ({ id, ingredients, how });
 
 export const CONDITIONS: Condition[] = [
   {
     name: "tu control del azúcar",
-    summary: "La idea es sumar fibra para que el azúcar de la comida se absorba más lento, y acompañar tu metabolismo con antioxidantes y minerales.",
+    why: "Cuando comes, los carbohidratos se vuelven azúcar y pasan a la sangre. Esta combinación ayuda en dos frentes: la fibra hace que esa absorción sea más lenta, y los antioxidantes y minerales acompañan a tus células para que la aprovechen mejor.",
+    science: [
+      ["nopal", "en estudios pequeños con personas con diabetes, comerlo en el desayuno se asoció con una subida menor de glucosa después de comer."],
+      ["morera blanca", "sus hojas contienen DNJ, un compuesto que frena a las enzimas que convierten el almidón en azúcar."],
+      ["ácido alfa lipoico", "tu cuerpo lo produce y lo usa dentro de las mitocondrias para obtener energía de la glucosa."],
+      ["magnesio", "participa en más de 300 reacciones del cuerpo, varias ligadas al uso de la glucosa."],
+    ],
     follow: { ask: "¿En qué momento notas más el problema?", options: ["En ayunas", "Después de comer", "No lo sé"] },
     match: /diabet|resistencia a la insulina|\binsulina\b|metformin|(glucosa|glucemia|azucar) (alta|elevada|descontrolada|en (la )?sangre)|(sube|alta|elevada) (mucho )?(el |la )?(azucar|glucosa)/,
     pool: [
@@ -35,7 +42,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu presión arterial",
-    summary: "La idea es apoyar tu circulación, cuidar tus vasos y bajar la tensión del día.",
+    why: "La presión depende de qué tan relajados y flexibles están tus vasos, y también de la tensión con la que vives. Por eso esta combinación reúne ingredientes que apoyan la circulación, fibra que cuida tu corazón y otros que ayudan a relajarte.",
+    science: [
+      ["L-arginina", "tu cuerpo la usa para fabricar óxido nítrico, la señal que relaja los vasos sanguíneos."],
+      ["semilla de uva", "varios ensayos clínicos analizados en conjunto observaron reducciones pequeñas de la presión."],
+      ["magnesio", "ayuda a que los músculos se relajen, también los que rodean a los vasos."],
+      ["coenzima Q10", "se concentra en el corazón, uno de los órganos que más energía gasta."],
+    ],
     follow: { ask: "¿Qué crees que influye más en tu caso?", options: ["El estrés", "La alimentación", "No lo sé"] },
     match: /hipertens|presion (muy )?(alta|arterial|elevada)|(sube|alta|elevada) (mucho )?la presion|losartan/,
     pool: [
@@ -50,7 +63,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu colesterol y triglicéridos",
-    summary: "La idea es sumar fibra, que atrapa parte de las grasas, y antioxidantes que cuidan tu corazón.",
+    why: "Parte del colesterol se elimina por la digestión. La fibra ayuda a arrastrarlo, y los extractos vegetales acompañan a tu hígado en el manejo de las grasas. Los antioxidantes completan el cuidado de tus vasos.",
+    science: [
+      ["chía", "es una de las fuentes vegetales más ricas en omega 3 (ALA)."],
+      ["alcachofa", "ensayos clínicos con extracto de su hoja han observado reducciones modestas del colesterol."],
+      ["té verde", "sus catequinas se han asociado con niveles un poco menores de colesterol LDL."],
+      ["fibra de avena", "sus betaglucanos tienen un efecto reconocido sobre el colesterol cuando se toman a diario."],
+    ],
     follow: { ask: "¿Cómo es tu alimentación?", options: ["Como mucha grasa", "Como balanceado", "Casi no como fibra"] },
     match: /colesterol|triglicerid|grasas? en (la )?sangre|higado graso y colesterol/,
     pool: [
@@ -65,7 +84,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu peso",
-    summary: "La idea es sentirte con menos hambre, cuidar tu músculo y tener energía para moverte.",
+    why: "Bajar de peso es más fácil cuando no tienes hambre todo el día y conservas tu músculo. Esta combinación junta fibra y proteína, que dan saciedad, con ingredientes que apoyan tu energía para moverte más.",
+    science: [
+      ["proteína de suero de leche", "la proteína es el nutriente que más saciedad da y ayuda a conservar músculo al bajar de peso."],
+      ["L-carnitina", "transporta las grasas al interior de las mitocondrias, donde se usan como energía."],
+      ["café", "la cafeína aumenta un poco el gasto de energía y el rendimiento al hacer ejercicio."],
+      ["nopal", "su fibra forma un gel que retrasa el vaciado del estómago."],
+    ],
     follow: { ask: "¿Qué se te hace más difícil?", options: ["Controlar el antojo", "Hacer ejercicio", "Cenar ligero"] },
     match: /obes|sobrepeso/,
     pool: [
@@ -79,7 +104,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu gastritis y acidez",
-    summary: "La idea es dar suavidad al estómago, calmar la digestión y acompañar los tejidos.",
+    why: "Un estómago irritado agradece tres cosas: suavidad, una digestión tranquila y menos tensión. Por eso reunimos semillas que forman un gel suave, plantas digestivas tradicionales e ingredientes que acompañan a la mucosa.",
+    science: [
+      ["jengibre", "estudios clínicos han observado que ayuda a que el estómago se vacíe a mejor ritmo."],
+      ["linaza", "al mojarse suelta mucílago, un gel natural que recubre y suaviza."],
+      ["lactoferrina", "es una proteína de la leche que captura el hierro que algunas bacterias necesitan para crecer."],
+    ],
     follow: { ask: "¿Cuándo te molesta más?", options: ["Con el estómago vacío", "Al terminar de comer", "Por la noche"] },
     match: /gastritis|acidez|reflujo|ulcera (gastrica|en el estomago)|agruras/,
     pool: [
@@ -93,7 +123,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu colitis o intestino irritable",
-    summary: "La idea es regular tu digestión, nutrir la flora y bajar la tensión.",
+    why: "El intestino y el sistema nervioso están conectados, por eso los nervios se sienten en el vientre. Esta combinación junta fibra suave que regula el tránsito, apoyo para tu flora e ingredientes que ayudan a relajarte.",
+    science: [
+      ["linaza", "su fibra soluble suele tolerarse mejor en el intestino irritable que la fibra áspera del salvado."],
+      ["probiótico Lactobacillus rhamnosus", "es de las bacterias buenas más estudiadas para la salud digestiva."],
+      ["toronjil", "se usa desde hace siglos como digestivo y calmante."],
+    ],
     follow: { ask: "¿Qué suele provocarte la molestia?", options: ["El estrés", "Algunos alimentos", "No lo sé"] },
     match: /colitis|(colon|intestino) irritable|colon inflamado/,
     pool: [
@@ -107,7 +142,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu estreñimiento",
-    summary: "La idea es sumar fibra y agua para que tu intestino se mueva mejor.",
+    why: "Para ir al baño con facilidad necesitas volumen, agua y movimiento. La fibra da volumen y retiene agua, la inulina alimenta a tu flora y el magnesio ayuda a que el intestino se relaje y se mueva.",
+    science: [
+      ["ciruela", "contiene fibra y sorbitol, que atrae agua; en un ensayo clínico funcionó mejor que la fibra de psyllium."],
+      ["magnesio", "en forma de citrato atrae agua al intestino y suaviza la evacuación."],
+      ["inulina de agave", "es un prebiótico: alimenta a las bifidobacterias, bacterias buenas del intestino."],
+    ],
     follow: { ask: "¿Cuánta agua tomas al día?", options: ["Menos de 1 litro", "De 1 a 2 litros", "Más de 2 litros"] },
     match: /estren/,
     pool: [
@@ -121,7 +161,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu descanso",
-    summary: "La idea es relajar el cuerpo y bajar el ritmo de la mente antes de acostarte.",
+    why: "Para dormir bien, tu cuerpo necesita bajar el ritmo y producir melatonina a tiempo. Esta combinación aporta la materia prima de esa hormona y plantas relajantes que ayudan a soltar la tensión del día.",
+    science: [
+      ["L-triptófano", "tu cuerpo lo convierte primero en serotonina y después en melatonina, la hormona del sueño."],
+      ["ashwagandha", "ensayos clínicos con su extracto han observado mejoras modestas en la calidad del sueño."],
+      ["magnesio", "ayuda a que músculos y nervios pasen al modo de descanso."],
+    ],
     follow: { ask: "¿Qué te pasa más seguido?", options: ["Tardo en dormirme", "Despierto en la noche", "Amanezco con cansancio"] },
     match: /insomni|(no puedo|no logro|me cuesta) (dormir|conciliar)|duermo (muy )?mal|no duermo|trastorno del sueno/,
     pool: [
@@ -135,7 +180,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu ansiedad, estrés y ánimo",
-    summary: "La idea es darle calma a tu cuerpo y apoyar tu descanso y tu ánimo.",
+    why: "Cuando el estrés se queda mucho tiempo, el cuerpo vive en alerta y eso afecta el sueño y el ánimo. Esta combinación reúne plantas adaptógenas y aminoácidos que ayudan a volver a la calma.",
+    science: [
+      ["L-teanina", "es un aminoácido del té; en estudios aumenta las ondas alfa del cerebro, ligadas a una calma despierta."],
+      ["ashwagandha", "ensayos clínicos de unas 8 semanas observaron menos estrés percibido y menos cortisol."],
+      ["L-triptófano", "es la materia prima con la que tu cuerpo fabrica serotonina."],
+      ["magnesio", "interviene en la regulación de la respuesta al estrés."],
+    ],
     follow: { ask: "¿Cuándo lo sientes más?", options: ["Durante el día", "Por la noche", "Todo el tiempo"] },
     match: /ansiedad|ansios|depres|ataques? de panico|estres (cronico|severo)|(mucho|demasiado) estres/,
     pool: [
@@ -149,7 +200,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tus articulaciones",
-    summary: "La idea es dar soporte al cartílago y apoyar la comodidad al moverte.",
+    why: "Tus articulaciones se apoyan en el cartílago, en el líquido que las lubrica y en una inflamación bien controlada. Esta combinación aporta la materia prima del tejido y extractos que ayudan a moverte con más comodidad.",
+    science: [
+      ["curcumina", "ensayos clínicos en personas con desgaste de rodilla han observado menos molestia."],
+      ["ácido hialurónico", "forma parte del líquido natural que lubrica tus articulaciones."],
+      ["piperina", "el compuesto de la pimienta que aumenta mucho la absorción de la curcumina."],
+      ["jengibre", "sus gingeroles se han estudiado por su efecto sobre la inflamación."],
+    ],
     follow: { ask: "¿Cuándo te molesta más?", options: ["Al despertar", "Al moverme", "Al final del día"] },
     match: /artritis|artrosis|osteoartr|reuma|dolor(es)? (articular|de articulaciones|en las articulaciones|de rodillas?)|duelen? (mucho )?(la |las |mis )?(rodillas?|articulaciones|manos)|desgaste (de|del) cartilago/,
     pool: [
@@ -164,7 +221,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu hígado",
-    summary: "La idea es acompañar la digestión de las grasas y la protección antioxidante.",
+    why: "Tu hígado procesa las grasas y neutraliza lo que el cuerpo no necesita, y para eso gasta muchos antioxidantes. Estos productos aportan ingredientes que participan en ese trabajo.",
+    science: [
+      ["glutatión", "es el principal antioxidante que tu hígado produce y utiliza."],
+      ["alcachofa", "su cinarina estimula la producción de bilis, necesaria para digerir las grasas."],
+      ["L-cisteína", "es la pieza que el cuerpo usa para fabricar su propio glutatión."],
+    ],
     follow: { ask: "¿Ya te revisó un médico?", options: ["Sí, tengo estudios", "Todavía no"] },
     match: /higado|hepat|cirros/,
     pool: [
@@ -175,7 +237,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tus defensas",
-    summary: "La idea es darle a tu cuerpo los nutrientes que sus defensas usan todos los días.",
+    why: "Tus defensas se renuevan todos los días y necesitan nutrientes para hacerlo. Esta combinación junta anticuerpos naturales del calostro, hongos con betaglucanos, y vitaminas y minerales que las células de defensa usan.",
+    science: [
+      ["calostro caprino y bovino", "es la primera leche, naturalmente rica en inmunoglobulinas, es decir, anticuerpos."],
+      ["vitamina D", "casi todas las células de defensa tienen receptores para ella."],
+      ["vitamina C", "los glóbulos blancos la concentran en cantidades mucho mayores que la sangre."],
+      ["shiitake", "en un estudio pequeño, comerlo a diario durante 4 semanas mejoró marcadores de las defensas."],
+    ],
     follow: { ask: "¿Cómo has dormido últimamente?", options: ["Duermo bien", "Duermo poco", "Es muy variable"] },
     match: /infecciones (frecuentes|recurrentes|repetidas)|(me enfermo|enfermarme) (mucho|seguido|a cada rato|de todo)|(defensas|inmunidad) (muy )?baj/,
     pool: [
@@ -189,7 +257,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu memoria y salud cerebral",
-    summary: "La idea es apoyar la atención, la calma y la energía de las células.",
+    why: "El cerebro usa cerca de una quinta parte de tu energía. Por eso esta combinación acompaña la energía de las células, las protege de la oxidación y apoya la atención con calma.",
+    science: [
+      ["melena de león", "en un ensayo pequeño con adultos mayores con olvidos leves, mejoró pruebas de memoria mientras la tomaron."],
+      ["mononucleótido de nicotinamida", "es precursor del NAD+, una molécula de energía que disminuye con la edad."],
+      ["L-teanina", "junto con la cafeína se ha estudiado por mejorar la atención."],
+    ],
     follow: { ask: "¿Para quién lo buscas?", options: ["Para mí", "Para un familiar"] },
     match: /alzheimer|parkinson|demencia|neurodegenerativ|perdida de (la )?memoria/,
     pool: [
@@ -202,7 +275,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu menopausia",
-    summary: "La idea es acompañar los cambios hormonales, el descanso y tus huesos.",
+    why: "En esta etapa bajan los estrógenos, y eso se nota en el calor repentino, el sueño, el ánimo y los huesos. Esta combinación reúne compuestos vegetales, plantas que dan calma y nutrientes para tus huesos.",
+    science: [
+      ["isoflavonas de soya", "varios estudios analizados en conjunto observaron bochornos menos frecuentes."],
+      ["vitamina D", "ayuda a absorber el calcio que necesitan tus huesos."],
+      ["linaza", "es de los alimentos con más lignanos, compuestos vegetales parecidos a los estrógenos."],
+      ["magnesio", "forma parte de la estructura de los huesos y apoya el descanso."],
+    ],
     follow: { ask: "¿Qué te molesta más?", options: ["El calor repentino", "El mal dormir", "Los cambios de humor"] },
     match: /menopaus|bochorno|sofoco|climaterio/,
     pool: [
@@ -215,7 +294,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu ciclo y ovarios",
-    summary: "La idea es apoyar el equilibrio hormonal y el uso del azúcar en tu cuerpo.",
+    why: "El ciclo está muy ligado a cómo usa el cuerpo la insulina y a la inflamación. Esta combinación acompaña ese equilibrio y aporta ingredientes que ayudan a sentirte mejor durante el periodo.",
+    science: [
+      ["inositol", "se ha estudiado en ovario poliquístico por su relación con la insulina y la ovulación; la evidencia sigue creciendo."],
+      ["jengibre", "ensayos clínicos han observado alivio en los cólicos menstruales."],
+      ["magnesio", "ayuda a relajar los músculos, incluido el del útero."],
+    ],
     follow: { ask: "¿Qué te gustaría atender primero?", options: ["El dolor", "La regularidad", "Los antojos"] },
     match: /\bsop\b|ovarios? poliquistic|colicos? menstrual|(regla|menstruacion|periodo) (muy )?(doloros|irregular)|sindrome premenstrual/,
     pool: [
@@ -228,7 +312,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu próstata",
-    summary: "La idea es sumar zinc, licopeno y antioxidantes que acompañan a este tejido.",
+    why: "La próstata es un tejido que concentra zinc y es sensible a la oxidación. Esta combinación aporta justo esos nutrientes, junto con vegetales y antioxidantes.",
+    science: [
+      ["zinc", "la próstata es uno de los tejidos del cuerpo que más zinc concentra."],
+      ["licopeno", "es el pigmento rojo del jitomate y se acumula de forma natural en la próstata."],
+      ["semilla de calabaza", "estudios clínicos han observado mejoras modestas en las molestias para orinar."],
+    ],
     follow: { ask: "¿Ya te hiciste tu revisión anual?", options: ["Sí", "Todavía no"] },
     match: /prostat/,
     pool: [
@@ -241,7 +330,13 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu función eréctil y fertilidad",
-    summary: "La idea es apoyar la circulación, la energía y el manejo del estrés.",
+    why: "La respuesta sexual depende sobre todo de una buena circulación, y el estrés y el cansancio influyen mucho. Esta combinación apoya el flujo sanguíneo, tu energía y la calma.",
+    science: [
+      ["L-citrulina", "el cuerpo la convierte en L-arginina, con la que produce el óxido nítrico que abre los vasos."],
+      ["maca negra", "estudios pequeños han observado más deseo sexual con maca."],
+      ["zinc", "es necesario para producir testosterona y espermatozoides."],
+      ["ashwagandha", "estudios pequeños han observado mejoras en la calidad del semen."],
+    ],
     follow: { ask: "¿Qué crees que influye más?", options: ["El estrés", "El cansancio", "No lo sé"] },
     match: /disfuncion erectil|erecc|impotencia|infertilidad masculina|esperma/,
     pool: [
@@ -254,7 +349,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tus dolores de cabeza y migraña",
-    summary: "La idea es relajar la tensión y apoyar la energía de tus células.",
+    why: "Muchos dolores de cabeza aparecen con tensión, mal sueño o cuando a las células les falta energía. Esta combinación acompaña justo esos puntos.",
+    science: [
+      ["magnesio", "es de los nutrientes más estudiados en migraña; quienes la padecen suelen tener niveles más bajos."],
+      ["coenzima Q10", "ensayos pequeños han observado menos días de migraña al tomarla a diario."],
+      ["jengibre", "se ha estudiado como apoyo durante el dolor y las náuseas."],
+    ],
     follow: { ask: "¿Qué suele provocarlos?", options: ["El estrés", "Dormir mal", "Algunos alimentos"] },
     match: /migran|jaqueca|dolor(es)? de cabeza/,
     pool: [
@@ -268,7 +368,12 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu anemia",
-    summary: "La idea es darle a tu cuerpo hierro y vitaminas para formar la sangre.",
+    why: "Para formar glóbulos rojos, tu cuerpo necesita hierro, proteína, ácido fólico y vitamina B12, y además absorberlos bien. Esta combinación reúne esas piezas.",
+    science: [
+      ["hierro", "es el centro de la hemoglobina, la proteína que lleva el oxígeno en la sangre."],
+      ["vitamina C", "multiplica la absorción del hierro de origen vegetal cuando se toman juntos."],
+      ["vitamina B12", "sin ella y sin ácido fólico, los glóbulos rojos no maduran bien."],
+    ],
     follow: { ask: "¿Ya sabes qué la causa?", options: ["Sí, tengo estudios", "Todavía no"] },
     match: /anemi|hierro bajo|falta de hierro/,
     pool: [
@@ -281,7 +386,11 @@ export const CONDITIONS: Condition[] = [
   },
   {
     name: "tu tiroides",
-    summary: "La idea es apoyar tu energía mientras sigues tu tratamiento.",
+    why: "La tiroides marca el ritmo con el que tus células gastan energía; cuando va lenta, aparece el cansancio. Este producto acompaña la energía celular mientras sigues tu tratamiento.",
+    science: [
+      ["coenzima Q10", "es una pieza de las mitocondrias, donde tus células producen energía."],
+      ["resveratrol", "es un antioxidante natural de la uva."],
+    ],
     follow: { ask: "¿Qué notas más?", options: ["Cansancio", "Cambios de peso", "Frío"] },
     match: /tiroid/,
     pool: [item("resnad", ["coenzima Q10", "resveratrol", "curcumina"], "apoyan la energía celular, útil cuando hay cansancio")],
@@ -379,7 +488,7 @@ export type Product = { id: string; name: string; publicPrice: number; distribut
 export type PlanItem = Item & { name: string; price: string };
 export type Guide =
   | { kind: "urgent" | "review"; say: string; enforce: boolean; direct: boolean; names: string[] }
-  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean; summary: string; follow: Follow };
+  | { kind: "plan"; topics: string[]; items: PlanItem[]; care: string[]; enforce: boolean; told: boolean; why: string[]; science: [string, string][]; follow: Follow };
 
 const AVOID_FORMAT = /\bhabitos?\b|\bdieta\b|que (puedo|debo) comer|ejercicios?\b|receta|que es (la|el|un|una)\b|sintomas?\b|\bcura(n|r|rme)?\b|(dejar|suspender|cambiar)[^.?!]{0,20}(medic|pastilla|tratamiento|insulina|metformin)/;
 
@@ -414,8 +523,15 @@ export function conditionGuide(latest: string, asked: string, products: Product[
       items.push({ ...x, name: p.name, price: `$${p.publicPrice} público, $${p.distributorPrice} miembro` });
     }
   }
+  // Dos o tres datos, solo de ingredientes que sí aparecen en la lista; con varios padecimientos, alternados.
+  const shown = new Set(items.flatMap((i) => i.ingredients));
+  const science: [string, string][] = [];
+  for (let i = 0; i < 4; i++) for (const t of topics) {
+    const f = t.science.filter(([ing]) => shown.has(ing))[i];
+    if (f && science.length < 3 && !science.some(([ing]) => ing === f[0])) science.push(f);
+  }
   return {
-    kind: "plan", told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, summary: topics[0].summary, follow: topics[0].follow, care: topics.flatMap((t) => t.care ?? []),
+    kind: "plan", told: /\btom(o|a|ando)\b/.test(all), topics: topics.map((t) => t.name), items, why: topics.slice(0, 2).map((t) => t.why), science, follow: topics[0].follow, care: topics.flatMap((t) => t.care ?? []),
     // «Tomo metformina», en respuesta a la pregunta de Winnie, vuelve a mostrar la lista ya ajustada.
     enforce: (inLatest.length > 0 || /^(si,? )?(tambien )?tomo\b/.test(now)) && items.length > 0 && !namesProduct && !AVOID_FORMAT.test(now),
   };
@@ -441,7 +557,7 @@ export function guideText(g: Guide): string {
 }
 
 /** Lista por padecimiento lista para pintarse: siempre el mismo orden y sin párrafos largos. */
-export type Sheet = { intro: string; items: { id: string; name: string; ingredients: string[]; how: string; price: string | null }[]; price: string | null; notes: string[]; summary: string; ask: string; options: string[]; medication: boolean };
+export type Sheet = { intro: string; why: string[]; science: { name: string; fact: string }[]; items: { id: string; name: string; ingredients: string[]; how: string; price: string | null }[]; price: string | null; note: string; ask: string; options: string[]; medication: boolean };
 export function sheetOf(g: Guide): Sheet | null {
   if (g.kind !== "plan") return null;
   const n = g.items.length;
@@ -449,27 +565,29 @@ export function sheetOf(g: Guide): Sheet | null {
   const common = g.items.map((i) => i.price).sort((a, b) => g.items.filter((i) => i.price === b).length - g.items.filter((i) => i.price === a).length)[0];
   return {
     intro: n === PLAN_SIZE
-      ? `Para apoyar ${list(g.topics)}, estos 4 son los que más se relacionan. No necesitas tomarlos todos.`
-      : `Para apoyar ${list(g.topics)}, con lo que me cuentas solo te sugiero ${n === 1 ? "este producto" : `estos ${n}`}. Los demás no me parecen adecuados en tu caso.`,
+      ? `Para apoyar ${list(g.topics)} te recomiendo ${list(g.items.map((i) => i.name))}.`
+      : `Para apoyar ${list(g.topics)}, con lo que me cuentas te recomiendo solo ${list(g.items.map((i) => i.name))}. Los demás no me parecen adecuados en tu caso.`,
+    why: g.why,
+    science: g.science.map(([name, fact]) => ({ name: `${name[0].toUpperCase()}${name.slice(1)}`, fact })),
     items: g.items.map((i) => ({ id: i.id, name: i.name, ingredients: i.ingredients, how: `${i.how[0].toUpperCase()}${i.how.slice(1)}.`, price: i.price === common ? null : i.price })),
     price: common ?? null,
-    notes: [...g.care, COLLAGEN_NOTE(g.items), "Son un apoyo y no reemplazan tu tratamiento: coméntalo con tu médico antes de empezar."].filter(Boolean),
-    summary: g.summary, ask: g.follow.ask, options: g.follow.options, medication: !g.told,
+    note: [...g.care, COLLAGEN_NOTE(g.items), "Acompañan tu tratamiento, no lo reemplazan; coméntalo con tu médico."].filter(Boolean).join(" "),
+    ask: g.follow.ask, options: g.follow.options, medication: !g.told,
   };
 }
 
 /** La misma respuesta en texto: es lo que se guarda en la conversación y lo que lee el modelo después. */
 export function composedAnswer(g: Guide): string {
   if (g.kind !== "plan") return g.say;
-  const prices = [...new Set(g.items.map((i) => i.price))];
-  const n = g.items.length;
+  const s = sheetOf(g)!;
   return [
-    n === PLAN_SIZE ? `Para apoyar ${list(g.topics)}, estos son los 4 productos que más se relacionan:` : `Para apoyar ${list(g.topics)}, con lo que me cuentas solo te sugiero ${n === 1 ? "un producto" : `${n} productos`}; los demás no me parecen adecuados en tu caso:`,
-    ...g.items.map((i) => `${i.name}: ${list(i.ingredients)}. ${i.how[0].toUpperCase()}${i.how.slice(1)}.`),
-    prices.length === 1 ? `Precio${n > 1 ? " de cada uno" : ""}: ${prices[0]}.` : `Precios: ${g.items.map((i) => `${i.name}, ${i.price}`).join("; ")}.`,
-    [COLLAGEN_NOTE(g.items), ...g.care, "Son un apoyo a tu bienestar y no reemplazan tu tratamiento: coméntalo con tu médico antes de empezar."].filter(Boolean).join(" "),
-    `En resumen: ${g.summary[0].toLowerCase()}${g.summary.slice(1)}${n > 1 ? " No necesitas tomarlos todos." : ""}`,
-    `${g.follow.ask}${g.told ? "" : " Si tomas algún medicamento, dímelo y ajusto la lista."}`,
+    s.intro,
+    ...s.why,
+    `Lo que dice la ciencia:\n${s.science.map((f) => `${f.name}: ${f.fact}`).join("\n")}`,
+    ...s.items.map((i) => `${i.name}: ${list(i.ingredients)}. ${i.how}`),
+    `Precio${s.items.length > 1 ? " de cada uno" : ""}: ${s.price}.${s.items.filter((i) => i.price).map((i) => ` ${i.name}: ${i.price}.`).join("")}`,
+    s.note,
+    s.ask,
   ].join("\n\n");
 }
 

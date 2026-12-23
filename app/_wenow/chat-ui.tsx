@@ -91,7 +91,7 @@ function ProductList({ rows, price, ...actions }: { rows: Row[]; price?: string 
   );
 }
 
-// Respuesta por padecimiento: entrada, lista, cuidados y siguiente paso, siempre en ese orden.
+// Respuesta por padecimiento: resumen con el porqué y la ciencia, lista de productos y siguiente paso, siempre en ese orden.
 function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { sheet: Sheet; products: ChatProduct[]; last?: boolean; onDraft?: (t: string) => void } & Actions) {
   const rows = sheet.items.flatMap((i) => {
     const product = products.find((p) => p.id === i.id);
@@ -100,17 +100,19 @@ function SheetAnswer({ sheet, products, last, onAsk, onDraft, storeHref }: { she
   const reply = "press rounded-full border-[1.5px] border-[var(--blue)] bg-white px-3 py-2 text-[12px] font-bold text-[var(--blue)]";
   return (
     <div className="flex flex-col gap-2.5">
-      <div className={BUBBLE}>{sheet.intro}</div>
-      <ProductList rows={rows} price={sheet.price} onAsk={onAsk} storeHref={storeHref} />
-      <div className="rounded-2xl bg-[#fff8ec] px-3.5 py-3 ring-1 ring-[#f1e0bd]">
-        <div className="text-[13px] font-extrabold text-[var(--navy)]">Ten en cuenta</div>
-        <ul className="mt-1 list-disc space-y-1 pl-4 text-[12.5px] leading-[1.45] text-[#4a4547]">{sheet.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-      </div>
       <div className={BUBBLE}>
-        <strong className="text-[var(--navy)]">En resumen:</strong> {sheet.summary.charAt(0).toLowerCase() + sheet.summary.slice(1)}
-        {"\n\n"}
-        <span className="font-bold text-[var(--navy)]">{sheet.ask}</span>
+        <p className="font-bold text-[var(--navy)]">{sheet.intro}</p>
+        {sheet.why.map((w) => <p key={w} className="mt-2">{w}</p>)}
+        {sheet.science.length > 0 && (
+          <div className="mt-3 border-l-2 border-[var(--blue)] pl-3">
+            <p className="text-[12.5px] font-extrabold text-[var(--blue)]">Lo que dice la ciencia</p>
+            <ul className="mt-1 space-y-1.5 text-[13px] leading-[1.45]">{sheet.science.map((f) => <li key={f.name}><strong className="text-[var(--navy)]">{f.name}:</strong> {f.fact}</li>)}</ul>
+          </div>
+        )}
       </div>
+      <ProductList rows={rows} price={sheet.price} onAsk={onAsk} storeHref={storeHref} />
+      <p className="px-1 text-[11px] leading-[1.45] text-[#8a8587]">{sheet.note}</p>
+      <div className={BUBBLE}>{sheet.ask}</div>
       {last && <div className="flex flex-wrap gap-1.5">
         {onAsk && sheet.options.map((o) => <button key={o} type="button" onClick={() => onAsk(o)} className={reply}>{o}</button>)}
         {onDraft && sheet.medication && <button type="button" onClick={() => onDraft("Tomo ")} className={reply}>Tomo un medicamento</button>}

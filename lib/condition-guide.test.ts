@@ -57,7 +57,7 @@ test("avisa qué no sugerir aunque el padecimiento no esté en la lista", () => 
 
 test("si no hay 4 adecuados lo dice en vez de rellenar", () => {
   assert.deepEqual(ids("tengo hígado graso"), ["purebody", "transfactor"]);
-  assert.match(composedAnswer(plan("tengo hígado graso")), /solo te sugiero 2 productos/);
+  assert.match(composedAnswer(plan("tengo hígado graso")), /te recomiendo solo PureBody y TransFactor/);
   assert.deepEqual(ids("tengo hipotiroidismo"), ["resnad"]);
 });
 
@@ -90,7 +90,7 @@ test("la lista por padecimiento sale ordenada, con el precio una sola vez", () =
   assert.equal(s.items.length, 4);
   assert.deepEqual(s.items.filter((i) => i.price).map((i) => i.id), ["endo"]);
   assert.match(s.price!, /\$990/);
-  assert.ok(s.intro.length < 160 && s.items.every((i) => i.ingredients.length === 3 && i.how.length < 130));
+  assert.ok(s.items.every((i) => i.ingredients.length === 3 && i.how.length < 130));
 });
 
 test("las respuestas fijas no pasan por el modelo y las demás sí", () => {
@@ -102,11 +102,14 @@ test("las respuestas fijas no pasan por el modelo y las demás sí", () => {
   assert.equal(directAnswer(ask("quiero más energía")), null);
 });
 
-test("cada padecimiento cierra con resumen y pregunta, y contestarla no repite la lista", () => {
+test("cada padecimiento explica el porqué, da ciencia de sus ingredientes y pregunta, y contestarla no repite la lista", () => {
   const names = new RegExp(catalog.map((p) => p.name.replace("+", "\\+")).join("|"));
   for (const c of CONDITIONS) {
-    assert.ok(c.summary.length < 170 && !names.test(c.summary), c.name);
-    assert.doesNotMatch(c.summary, /\bcuran?\b|previen|\btratar?\b/i);
+    const text = [c.why, ...c.science.map(([, f]) => f)].join(" ");
+    assert.ok(c.why.length < 280 && !names.test(text), c.name);
+    assert.doesNotMatch(text, /\bcuran?\b|previen|\btratar?\b|garantiz|@/i);
+    // Cada dato habla de un ingrediente que está en la lista de ese padecimiento.
+    for (const [ing] of c.science) assert.ok(c.pool.some((x) => x.ingredients.includes(ing)), `${c.name}: ${ing}`);
     for (const o of c.follow.options) {
       assert.ok(o.length <= 24, o);
       const before = c.name === "tu tiroides" ? "tengo hipotiroidismo" : "tengo diabetes";
@@ -114,4 +117,17 @@ test("cada padecimiento cierra con resumen y pregunta, y contestarla no repite l
     }
   }
   assert.match(guideText(ask("Después de comer", "tengo diabetes")!), /con cuál de estos empezaría/);
+});
+
+test("el resumen va antes de la lista y solo cita ingredientes que se muestran", () => {
+  for (const [q, before] of [["tengo diabetes", ""], ["tengo hipertensión", ""], ["tengo gastritis", ""], ["sufro de insomnio", ""], ["Tomo warfarina", "tengo diabetes"], ["tengo hígado graso", ""]]) {
+    const g = plan(q, before);
+    const s = sheetOf(g)!;
+    const shown = g.items.flatMap((i) => i.ingredients.map((x) => x.toLowerCase()));
+    assert.ok(s.science.length >= 2 && s.science.length <= 3, q);
+    for (const f of s.science) assert.ok(shown.includes(f.name.toLowerCase()), `${q}: ${f.name}`);
+    const text = composedAnswer(g);
+    assert.ok(text.indexOf("Lo que dice la ciencia") < text.indexOf(`${g.items[0].name}: `), q);
+    assert.ok(text.length < 4000);
+  }
 });
