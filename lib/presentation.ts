@@ -4,8 +4,7 @@ import { db, schema } from "@/db";
 import { distributorStoreUrl } from "./store";
 
 // Presentación hablada de WeNow (sitio aparte). Cada distribuidor la comparte con ?s=<slug>.
-// Cuando oportunidad.wenowglobal.com tenga su registro DNS, basta poner PRESENTATION_URL en Vercel.
-export const PRESENTATION_URL = (process.env.PRESENTATION_URL || "https://oportunidad-wenow.vercel.app").replace(/\/$/, "");
+export const PRESENTATION_URL = (process.env.PRESENTATION_URL || "https://oportunidad.wenowglobal.com").replace(/\/$/, "");
 export const presentationLink = (slug: string) => `${PRESENTATION_URL}/?s=${encodeURIComponent(slug)}`;
 
 // Autorización para mostrar su WhatsApp en la presentación: queda con fecha en la bitácora y manda la más reciente.
