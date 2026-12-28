@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LEAD_STATUS, shortDate, type LeadStatus } from "@/lib/admin/format";
 import { publicOrigin } from "@/lib/admin/origin";
-import { distributorFunnel, prospectList, statusCounts } from "@/lib/admin/queries";
+import { distributorFunnel, presentationStats, prospectList, statusCounts } from "@/lib/admin/queries";
 import { requireDistributor } from "@/lib/portal";
 import { distributorStoreUrl } from "@/lib/store";
 import { presentationLink, whatsappAuthorized } from "@/lib/presentation";
@@ -18,12 +18,13 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   const status = sp.estatus && sp.estatus in LEAD_STATUS ? (sp.estatus as LeadStatus) : "";
   const allTime = sp.periodo === "todo";
   const shown = Math.min(200, Math.max(PER_PAGE, Number(sp.ver) || PER_PAGE));
-  const [origin, funnel, counts, list, showWhatsapp] = await Promise.all([
+  const [origin, funnel, counts, list, showWhatsapp, deck] = await Promise.all([
     publicOrigin(),
     distributorFunnel(me.slug, allTime ? "todo" : "30"),
     statusCounts(me.slug),
     prospectList({ distributor: me.slug, status: status || undefined, period: "todo", page: 1, perPage: shown }),
     whatsappAuthorized(me.id),
+    presentationStats(me.slug),
   ]);
   const link = `${origin}/d/${me.slug}`;
   const deckLink = presentationLink(me.slug);
@@ -58,6 +59,15 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           Presentación guiada con voz: el Club, los productos y el plan. Lleva tu nombre, tu tienda y tu WeNow 360.
         </p>
         <PresentationActions url={deckLink} name={me.displayName} whatsapp={me.whatsapp} authorized={showWhatsapp} />
+        <dl className="mt-4 grid grid-cols-2 gap-2">
+          {([["Visitas", deck.visits, deck.visits30], ["Reproducciones", deck.plays, deck.plays30]] as const).map(([label, n, n30]) => (
+            <div key={label} className="flex flex-col-reverse rounded-2xl bg-[#fbeef4] px-3 py-3 text-center">
+              <dt className="text-[11.5px] leading-tight font-semibold text-[var(--muted)]">{label}<span className="mt-0.5 block text-[11px] font-bold text-[var(--blue)]">{n30} en 30 días</span></dt>
+              <dd className="text-[22px] font-extrabold text-[var(--navy)]">{n}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-[11px] leading-snug text-[#8a8587]">Visitas: veces que se abrió tu enlace. Reproducciones: veces que iniciaron la presentación.</p>
       </section>
 
       <section className="mt-3 rounded-[22px] bg-white p-5 ring-1 ring-[var(--line)]">

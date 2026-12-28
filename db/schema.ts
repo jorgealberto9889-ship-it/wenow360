@@ -433,13 +433,14 @@ export const ownerSettings = sqliteTable("owner_settings", {
   updatedAt: now("updated_at"),
 });
 
-// Embudo del enlace de cada distribuidor: visitas e inicios de cuestionario. Sin datos personales.
+// Embudo del enlace de cada distribuidor: visitas e inicios de cuestionario, clics a la tienda, y visitas y
+// reproducciones de la presentación hablada. Sin datos personales.
 export const funnelEvents = sqliteTable(
   "funnel_events",
   {
     id: id(),
     distributorSlug: text("distributor_slug").notNull(),
-    kind: text("kind", { enum: ["visita", "inicio", "tienda"] }).notNull(),
+    kind: text("kind", { enum: ["visita", "inicio", "tienda", "presentacion", "presentacion_play"] }).notNull(),
     createdAt: now("created_at"),
   },
   (t) => [index("funnel_events_slug_idx").on(t.distributorSlug, t.createdAt)],

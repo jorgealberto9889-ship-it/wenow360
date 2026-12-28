@@ -183,10 +183,13 @@ export async function distributorList(f: { q?: string; state?: string; sort?: st
   return rows<{
     id: number; slug: string; displayName: string; email: string | null; whatsapp: string; storeUrl: string;
     registrationUrl: string | null; distributorId: string | null; active: number; createdAt: string; biochecks: number; contacts: number; portal: number;
+    deckVisits: number; deckPlays: number;
   }>(
     `select d.id, d.slug, d.display_name as displayName, d.email, d.whatsapp, d.store_url as storeUrl,
       d.registration_url as registrationUrl, d.distributor_id as distributorId, d.active, d.created_at as createdAt,
       d.portal_password_hash is not null as portal,
+      (select count(*) from funnel_events f where f.distributor_slug = d.slug and f.kind = 'presentacion') as deckVisits,
+      (select count(*) from funnel_events f where f.distributor_slug = d.slug and f.kind = 'presentacion_play') as deckPlays,
       (select count(*) from assessments a where a.distributor_slug = d.slug and a.status = 'completed') as biochecks,
       (select count(*) from consents c join assessments a on a.id = c.assessment_id
         where a.distributor_slug = d.slug and c.consent_type = 'contacto_asesor' and c.accepted = 1) as contacts
@@ -262,6 +265,19 @@ export async function distributorFunnel(slug: string, period: Period) {
     visits: Number(r?.visits ?? 0), starts: Number(r?.starts ?? 0), completed: Number(r?.completed ?? 0),
     authorized: Number(r?.authorized ?? 0), store: Number(r?.store ?? 0),
   };
+}
+
+// Presentación hablada: veces que se abrió el enlace y veces que se reprodujo, en total y en los últimos 30 días.
+export async function presentationStats(slug: string) {
+  const r = await one<{ visits: number; plays: number; visits30: number; plays30: number }>(
+    `select count(*) filter (where kind = 'presentacion') as visits,
+      count(*) filter (where kind = 'presentacion_play') as plays,
+      count(*) filter (where kind = 'presentacion' and created_at >= ?2) as visits30,
+      count(*) filter (where kind = 'presentacion_play' and created_at >= ?2) as plays30
+     from funnel_events where distributor_slug = ?1 and kind in ('presentacion', 'presentacion_play')`,
+    [slug, periodStart("30")],
+  );
+  return { visits: Number(r?.visits ?? 0), plays: Number(r?.plays ?? 0), visits30: Number(r?.visits30 ?? 0), plays30: Number(r?.plays30 ?? 0) };
 }
 
 export async function statusCounts(slug: string) {
