@@ -4,8 +4,9 @@ import { publicOrigin } from "@/lib/admin/origin";
 import { distributorFunnel, prospectList, statusCounts } from "@/lib/admin/queries";
 import { requireDistributor } from "@/lib/portal";
 import { distributorStoreUrl } from "@/lib/store";
+import { presentationLink, whatsappAuthorized } from "@/lib/presentation";
 import { vapidPublicKey } from "@/lib/push";
-import { LinkActions, StoreLinkActions } from "./client";
+import { LinkActions, PresentationActions, StoreLinkActions } from "./client";
 import { PushCard } from "./push";
 
 const FILTERS: (LeadStatus | "")[] = ["", "nuevo", "contactado", "en_seguimiento", "convertido"];
@@ -17,13 +18,15 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   const status = sp.estatus && sp.estatus in LEAD_STATUS ? (sp.estatus as LeadStatus) : "";
   const allTime = sp.periodo === "todo";
   const shown = Math.min(200, Math.max(PER_PAGE, Number(sp.ver) || PER_PAGE));
-  const [origin, funnel, counts, list] = await Promise.all([
+  const [origin, funnel, counts, list, showWhatsapp] = await Promise.all([
     publicOrigin(),
     distributorFunnel(me.slug, allTime ? "todo" : "30"),
     statusCounts(me.slug),
     prospectList({ distributor: me.slug, status: status || undefined, period: "todo", page: 1, perPage: shown }),
+    whatsappAuthorized(me.id),
   ]);
   const link = `${origin}/d/${me.slug}`;
+  const deckLink = presentationLink(me.slug);
   const storeLink = distributorStoreUrl(me.slug, me.storeUrl);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const qs = (patch: Record<string, string>) => `/portal?${new URLSearchParams({ ...(status ? { estatus: status } : {}), ...(allTime ? { periodo: "todo" } : {}), ...patch })}`;
@@ -46,6 +49,15 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         <div className="text-[11px] font-bold tracking-[0.08em] text-[#e6a9c5] uppercase">Tu enlace personal</div>
         <div className="mt-1.5 font-mono text-[13.5px] break-all">{link.replace(/^https?:\/\//, "")}</div>
         <LinkActions url={link} name={me.displayName} />
+      </section>
+
+      <section className="mt-3 rounded-[22px] bg-white p-5 ring-1 ring-[var(--line)]">
+        <div className="text-[11px] font-bold tracking-[0.08em] text-[var(--blue)] uppercase">Tu presentación de WeNow</div>
+        <div className="mt-1.5 font-mono text-[13.5px] break-all text-[var(--navy)]">{deckLink.replace(/^https?:\/\//, "")}</div>
+        <p className="mt-2 text-[12.5px] leading-snug text-[var(--muted)]">
+          Presentación guiada con voz: el Club, los productos y el plan. Lleva tu nombre, tu tienda y tu WeNow 360.
+        </p>
+        <PresentationActions url={deckLink} name={me.displayName} whatsapp={me.whatsapp} authorized={showWhatsapp} />
       </section>
 
       <section className="mt-3 rounded-[22px] bg-white p-5 ring-1 ring-[var(--line)]">

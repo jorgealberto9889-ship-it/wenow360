@@ -11,6 +11,7 @@ import { publicOrigin } from "@/lib/admin/origin";
 import {
   createPortalSession, deletePortalSession, requireDistributor, RESET_TTL, sendPasswordEmail, signPasswordLink, verifyPasswordLink,
 } from "@/lib/portal";
+import { setWhatsappAuthorized } from "@/lib/presentation";
 import { removeSubscription, saveSubscription, sendPushToDistributor } from "@/lib/push";
 
 export type PortalState = { error?: string; ok?: boolean } | undefined;
@@ -135,6 +136,15 @@ export async function addNote(prospectId: string, _: PortalState, formData: Form
   if (!note) return { error: "Escribe tu nota." };
   await db.insert(schema.commercialNotes).values({ prospectId, distributorId: me.id, note });
   revalidatePath(`/portal/prospecto/${prospectId}`);
+  return { ok: true };
+}
+
+// ---------- Presentación hablada ----------
+
+export async function sharePresentationWhatsapp(on: boolean): Promise<PortalState> {
+  const me = await requireDistributor();
+  await setWhatsappAuthorized(me.id, on === true);
+  revalidatePath("/portal");
   return { ok: true };
 }
 

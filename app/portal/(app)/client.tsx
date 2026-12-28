@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { addNote, changePassword, type PortalState } from "../actions";
+import { useActionState, useState, useTransition } from "react";
+import { addNote, changePassword, sharePresentationWhatsapp, type PortalState } from "../actions";
 import { noAutofill } from "@/app/_wenow/ui";
 import { inputClass } from "../(acceso)/forms";
 
@@ -42,6 +42,73 @@ export function LinkActions({ url, name }: { url: string; name: string }) {
         Compartir
       </button>
     </div>
+  );
+}
+
+export function PresentationActions({ url, name, whatsapp, authorized }: { url: string; name: string; whatsapp: string; authorized: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const [on, setOn] = useState(authorized);
+  const [failed, setFailed] = useState(false);
+  const [pending, start] = useTransition();
+  const text = `Hola, soy ${name}. Te comparto la presentación de WeNow: conoce el Club, sus productos y la oportunidad, guiada con voz.`;
+  const btn = "press flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-[13.5px] font-bold";
+  return (
+    <>
+      <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl bg-[var(--bg)] p-3.5 text-[12.5px] leading-snug text-[#4a4547]">
+        <input
+          type="checkbox" checked={on} disabled={pending} className="mt-0.5 size-5 shrink-0 accent-[var(--blue)]"
+          onChange={(e) => {
+            const next = e.target.checked;
+            setOn(next);
+            setFailed(false);
+            start(async () => {
+              try {
+                await sharePresentationWhatsapp(next);
+              } catch {
+                setOn(!next);
+                setFailed(true);
+              }
+            });
+          }}
+        />
+        <span>
+          <strong className="text-[var(--navy)]">Mostrar mi WhatsApp en la presentación</strong><br />
+          Autorizo que quien abra mi enlace pueda escribirme al {whatsapp}. Puedes quitarlo cuando quieras.
+        </span>
+      </label>
+      {failed && <p role="alert" className="mt-2 text-[12px] font-semibold text-[#9a1d17]">No se pudo guardar. Intenta de nuevo.</p>}
+      <div className="mt-3 flex gap-2.5">
+        <button
+          type="button"
+          className={`${btn} bg-[var(--bg)] text-[var(--navy)] ring-1 ring-[var(--line)]`}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1800);
+            } catch {}
+          }}
+        >
+          {copied ? "¡Copiado!" : "Copiar"}
+        </button>
+        <button
+          type="button"
+          className={`${btn} bg-[var(--blue)] text-white`}
+          onClick={async () => {
+            if (navigator.share) {
+              try {
+                await navigator.share({ title: "Presentación de WeNow", text, url });
+              } catch {}
+              return;
+            }
+            window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+          }}
+        >
+          Compartir
+        </button>
+      </div>
+      <a href={url} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-[12.5px] font-bold text-[var(--blue)]">Ver mi presentación</a>
+    </>
   );
 }
 
