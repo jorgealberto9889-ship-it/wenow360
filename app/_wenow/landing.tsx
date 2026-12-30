@@ -8,6 +8,7 @@ import { Ring360 } from "./ring";
 import { OPEN_WINNIE_EVENT, WinnieOrb } from "./winnie-orb";
 import { RppgSection } from "./rppg";
 import { MemberTools } from "./member-tools";
+import { PresentationSection } from "./presentation-section";
 import { PromoVideo } from "./promo-video";
 import { QualitySeals } from "./trust";
 import { WinniePublic } from "./winnie-public";
@@ -70,18 +71,19 @@ export function Landing({
     <div className="min-h-dvh w-full overflow-x-hidden bg-[var(--bg)]">
       <header className="sticky top-0 z-30 border-b border-[var(--line)]/70 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center justify-between gap-4 px-5 lg:px-8">
-          <Link href="/" aria-label="WeNow 360 · inicio"><Image src="/assets/wenow-360-logo.png" alt="WeNow 360" width={1259} height={1132} priority className="h-11 w-auto lg:h-12" /></Link>
-          <nav className="hidden items-center gap-7 text-[13.5px] font-medium text-[#4a4547] md:flex">
+          <Link href="/" aria-label="WeNow 360 · inicio" className="shrink-0"><Image src="/assets/wenow-360-logo.png" alt="WeNow 360" width={1259} height={1132} priority className="h-11 w-auto lg:h-12" /></Link>
+          <nav className="hidden items-center gap-4 text-[13.5px] font-medium whitespace-nowrap text-[#4a4547] lg:flex xl:gap-6">
             <a href="#como-funciona" className="hover:text-[var(--navy)]">Cómo funciona</a>
             <a href="#tecnologia" className="hover:text-[var(--navy)]">Tecnología</a>
             <a href="#winnie" className="hover:text-[var(--navy)]">Winnie</a>
             <a href="#productos" className="hover:text-[var(--navy)]">Productos</a>
             <a href="#calidad" className="hover:text-[var(--navy)]">Calidad</a>
+            <a href="#presentacion" className="hover:text-[var(--navy)]">Presentación</a>
             <a href="#membresia" className="hover:text-[var(--navy)]">Precio miembro</a>
             <a href="#herramientas" className="hover:text-[var(--navy)]">Para miembros</a>
-            <Link href="/aviso-de-privacidad" className="hover:text-[var(--navy)]">Privacidad</Link>
+            <Link href="/aviso-de-privacidad" className="hidden hover:text-[var(--navy)] xl:inline">Privacidad</Link>
           </nav>
-          <button onClick={onStart} className="press rounded-full bg-[var(--navy)] px-4 py-2 text-[13px] font-bold text-white">
+          <button onClick={onStart} className="press shrink-0 rounded-full bg-[var(--navy)] px-4 py-2 text-[13px] font-bold text-white">
             Comenzar
           </button>
         </div>
@@ -239,6 +241,8 @@ export function Landing({
       </section>
 
       <QualitySeals />
+
+      <PresentationSection slug={distributor.slug} />
 
       {/* Precio miembro */}
       <section id="membresia" className="mx-auto w-full max-w-[1180px] scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-24">
