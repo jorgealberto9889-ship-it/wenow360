@@ -16,8 +16,24 @@ const securityHeaders = [
 // Paneles y resultados personales: nadie los puede incrustar en otra página.
 const noFraming = [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }, { key: "X-Frame-Options", value: "SAMEORIGIN" }];
 
+// La presentación hablada es un sitio estático en su propio proyecto de Vercel; aquí se muestra bajo /presentacion.
+const presentation = (process.env.PRESENTATION_ORIGIN || "https://oportunidad-wenow.vercel.app").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: "/presentacion", has: [{ type: "query", key: "s", value: "(?<s>[A-Za-z0-9-]+)" }], destination: "/presentacion/:s", permanent: false },
+      { source: "/presentacion", destination: "/presentacion/inicio", permanent: false },
+    ];
+  },
+  async rewrites() {
+    return [
+      { source: "/presentacion/producto", destination: `${presentation}/producto.html` },
+      { source: "/presentacion/:slug([A-Za-z0-9-]+)", destination: `${presentation}/` },
+      { source: "/presentacion/:path*", destination: `${presentation}/:path*` },
+    ];
+  },
   async headers() {
     // El service worker del portal siempre se revisa en cada visita, para que las actualizaciones lleguen.
     const serviceWorker = { source: "/portal-sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] };
